@@ -1109,11 +1109,25 @@
     if (k === "heal_hit") return t("mtAutoHit").replace("%s", sk[k]);
     if (sk[k]) return t("mtAuto").replace("%s", sk[k]);
     if (k === "lex") return "Lex Aeterna";
-    return t("pt_" + k);
+    if (T["pt_" + k]) return t("pt_" + k);
+    /* caster.py rows: skill id, proc:<skill>[@hit], pet:<pet>[:<skill>], burn:/bleed:/poison:<any of those> */
+    var own = { u_coma: "Coma", status_combo: "Status Combo", wiz_combo: "Elemental Combo" };
+    if (own[k]) return own[k];
+    var c = k.indexOf(":"), head = c < 0 ? "" : k.slice(0, c), rest = k.slice(c + 1);
+    if ((head === "burn" || head === "bleed" || head === "poison") && T["pt_" + head]) return mtName(rest) + " (" + t("pt_" + head) + ")";
+    if (head === "proc") return t(/@hit$/.test(rest) ? "mtAutoHit" : "mtAuto").replace("%s", mtSkill(rest.split("@")[0]));
+    if (head === "pet") { var q = rest.split(":"), pn = D.pets && D.pets[q[0]] ? L(D.pets[q[0]].n) : q[0]; return pn + (q[1] ? ": " + mtSkill(q[1]) : ""); }
+    return mtSkill(k);
   }
+  function mtSkill(id) { return (D.meterNames && D.meterNames[id]) || id.replace(/_/g, " "); }
   function mtIcon(k) {
     if (k === "basic") { var w = S.gear && S.gear.weapon, it = w && D.items[w.id]; return ico(it && it.ic, "pl-mt-ic"); }
-    return ico(D.meterIcons && D.meterIcons[k], "pl-mt-ic");
+    var mi = D.meterIcons && D.meterIcons[k]; if (mi) return ico(mi, "pl-mt-ic");
+    var id = k.replace(/^(burn|bleed|poison):/, ""), pm = /^pet:([^:]+)/.exec(id);
+    if (pm) return ico(D.pets && D.pets[pm[1]] && D.pets[pm[1]].ic, "pl-mt-ic");
+    id = id.replace(/^proc:/, "").split("@")[0];
+    var sk = D.skills[id] || D.skills[id.replace(/_x$/, "")] || (D.plag && D.plag[id]);
+    return ico(sk && sk.ic, "pl-mt-ic");
   }
   function mtClock(x) { x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ":" + ("0" + (x % 60)).slice(-2); }
   function mtStop() { if (MT.raf) cancelAnimationFrame(MT.raf); MT.raf = 0; }
