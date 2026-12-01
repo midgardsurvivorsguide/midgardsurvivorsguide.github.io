@@ -51,7 +51,7 @@
     segPrio: ["Priority", "Prioridade", "Prioridad", "優先"],
     prioEmpty: ["No upgrades yet. Pick them from the list.", "Nenhum upgrade ainda. Escolha na lista.", "Aún no hay mejoras. Elígelas en la lista.", "尚無強化，請從清單選擇。"],
     upNone: ["Nothing found.", "Nada encontrado.", "Sin resultados.", "找不到結果。"],
-    upFull: ["No free slot in this list.", "Não há espaço livre nesta lista.", "No hay espacio libre en esta lista.", "此清單已無空位。"],
+    listFull: ["No free slot in this list.", "Não há espaço livre nesta lista.", "No hay espacio libre en esta lista.", "此清單已無空位。"],
     pickFav: ["Favourite", "Favorito", "Favorito", "最愛"],
     banned: ["Banished", "Banido", "Desterrado", "已放逐"],
     up: ["Move up", "Subir", "Subir", "上移"], down: ["Move down", "Descer", "Bajar", "下移"],
@@ -683,7 +683,7 @@
       return '<section class="pl-box"><h2>' + t(TAB === "gear" ? "equipment" : "cards") + '</h2>' +
         (doll ? '<div class="pl-doll' + (TAB === "cards" ? " pl-cardsmode" : "") + '">' + doll + "</div>" : '<p class="muted">' + t("empty") + "</p>") +
         '<p class="pl-note muted">' + t(TAB === "gear" ? "slotHint" : "cardsHint") + "</p>" +
-        (TAB === "gear" ? countersHtml() + (c.dual ? '<p class="pl-note muted">' + t("leftHalf") + "</p>" : "") : "") + "</section>";
+        (TAB === "gear" && c.dual ? '<p class="pl-note muted">' + t("leftHalf") + "</p>" : "") + "</section>";
     }
     return TAB === "ppd" ? ppdHtml() : TAB === "ap" ? apHtml() : TAB === "sk" ? skHtml() : charHtml();
   }
@@ -704,6 +704,7 @@
     if (!S) return renderPicker();
     var c = cls();
     setArt(c.id);
+    if (!editSlot && isFit()) editSlot = defSlot();
     if (LASTJ === null) LASTJ = JSON.stringify(S);
     var tabs = TABS.map(function (x) { return '<button class="pl-tab" type="button" role="tab" data-tab="' + x[0] + '" aria-selected="' + (TAB === x[0]) + '">' + t(x[1]) + "</button>"; }).join("");
     var acts = '<div class="pl-acts"><button class="btn" type="button" data-act="undo"' + (UNDO.length ? "" : " disabled") + '>↶ ' + t("undo") + "</button>" +
@@ -718,17 +719,24 @@
       ' <span aria-hidden="true">' + (SIMOPEN ? "▴" : "▾") + '</span></button><div class="pl-simdd"' + (SIMOPEN ? "" : " hidden") + '>' + sheetBox() + "</div></div>";
     var keep = {}; root.querySelectorAll("[data-keep]").forEach(function (x) { keep[x.getAttribute("data-keep")] = x.scrollTop; });
     root.innerHTML = '<div class="pl-top"><div class="pl-tabs" role="tablist">' + tabs + "</div>" + acts + '<div class="pl-go">' + impdd + pubdd + simdd + "</div></div>" +
-      '<div class="pl-stage' + (TAB === "sk" ? " pl-full" : "") + '"><div class="gp pl-left">' + leftHtml() + '<div id="pl-edit"></div></div>' +
-      '<div class="pl-midcol"><div class="gp pl-mid">' + midHtml() + '</div><div class="gp">' + savedHtml() + "</div></div>" +
-      '<div class="gp pl-right">' + rightHtml() + "</div></div>";
+      '<div class="pl-stage pl-fit pl-t-' + TAB + '"><div class="pl-midcol" data-keep="mid"><div class="gp pl-mid">' + midHtml() + '</div><div class="gp pl-mine">' + savedHtml() + "</div></div>" +
+      '<div class="gp pl-left"><div class="pl-list" data-keep="list-' + TAB + '">' + leftHtml() + '</div><div id="pl-edit"></div></div>' +
+      '<div class="gp pl-right" data-keep="tot">' + rightHtml() + "</div></div>";
     wire(); wireChar(); wireSimDd(); drawSheet();
     if (editSlot) drawEditor();
     fitFull();
     root.querySelectorAll("[data-keep]").forEach(function (x) { x.scrollTop = keep[x.getAttribute("data-keep")] || 0; });
   }
-  /* the full-width tab (upgrade priority) ends at the bottom of the window; only its lists scroll (user, 2026-12-01) */
+  /* every tab ends at the bottom of the window on desktop and only its lists scroll (user, 2026-12-01);
+     there the editor column is always open, on a default slot until one is clicked */
+  function isFit() { return window.matchMedia("(min-width: 1101px)").matches; }
+  function defSlot() {
+    if (TAB === "gear") return "weapon";
+    if (TAB === "cards") return SLOT_ORDER.filter(function (x) { var g = S.gear[x]; return g && D.items[g.id] && sockets(g) > 0; })[0] || null;
+    return TAB === "ppd" ? "@pact" : TAB === "ap" ? "@album" : null;
+  }
   function fitFull() {
-    var st = root.querySelector(".pl-stage.pl-full"); if (!st) return;
+    var st = root.querySelector(".pl-stage.pl-fit"); if (!st) return;
     st.style.setProperty("--sktop", Math.ceil(st.getBoundingClientRect().top + window.scrollY) + "px");
   }
   window.addEventListener("resize", fitFull);
@@ -763,7 +771,7 @@
       .map(function (k) { var x = D.plag[k]; return chip("plag", k, x.ic, x.n, t("from") + " " + x.boss); }).join("");
     if ((S.plag || []).length < pc) plags += addBtn("plag");
     var lv = ""; for (var i = 0; i <= D.rules.albumUpgrades; i++) lv += '<option value="' + i + '"' + (i === (S.albumLv || 0) ? " selected" : "") + ">" + i + " (" + (D.rules.albumBase + i) + ")</option>";
-    return '<section class="pl-box" data-box="ap"><h2>' + t("ap") + "</h2>" +
+    return '<section class="pl-box"><h2>' + t("ap") + "</h2>" +
       "<h3>" + t("album") + ' <b class="pl-cap">' + Math.min((S.album || []).length, cap) + "/" + cap + "</b></h3>" +
       '<label class="pl-chef">' + t("albumLv") + ' <select data-act="albumlv">' + lv + '</select></label><div class="pl-chips">' + cards + '</div><p class="pl-note muted">' + t("albumNote") + "</p>" +
       "<h3>" + t("plag") + ' <b class="pl-cap">' + Math.min((S.plag || []).length, pc) + "/" + pc + '</b></h3><div class="pl-chips">' + plags + '</div><p class="pl-note muted">' + (cls().rogue ? t("plagRogue") : t("plagAny")) + "</p></section>";
@@ -806,7 +814,7 @@
     };
     var groups = [["active", pool.filter(function (k) { return upInfo(k).kind === "active"; })], ["passive", pool.filter(function (k) { return upInfo(k).kind === "passive"; })], ["stat", STATS]];
     return '<div class="pl-skcol pl-skadd"><h3>' + t("add") + '</h3><div class="pl-seg">' + seg + '</div><input class="pl-upq" type="search" placeholder="' + esc(t("search")) + '" aria-label="' + esc(t("search")) + '" value="' + esc(UPQ) + '">' +
-      (full ? '<p class="pl-note muted">' + t("upFull") + "</p>" : "") +
+      (full ? '<p class="pl-note muted">' + t("listFull") + "</p>" : "") +
       '<div class="pl-skscroll" data-keep="add">' + groups.map(function (g) { return g[1].length ? '<div class="pl-upgrp"><h3 class="pl-group">' + t(g[0]) + '</h3><div class="pl-opts">' + g[1].map(row).join("") + "</div></div>" : ""; }).join("") +
       '<p class="muted pl-upnone" hidden>' + t("upNone") + "</p></div></div>";
   }
@@ -845,7 +853,7 @@
     var dishes = (S.dishes || []).slice(0, chef).map(function (k) { return chip("dish", k, D.dishes[k].ic, D.dishes[k].n, ""); }).join("");
     if ((S.dishes || []).length < chef) dishes += addBtn("dish");
     var pet = S.pet ? chip("pet", S.pet, D.pets[S.pet].ic, D.pets[S.pet].n, D.pets[S.pet].mvp ? t("mvpPet") : "") : addBtn("pet");
-    return '<section class="pl-box" data-box="ppd"><h2>' + t("ppd") + "</h2>" +
+    return '<section class="pl-box"><h2>' + t("ppd") + "</h2>" +
       "<h3>" + t("pacts") + ' <b class="pl-cap">' + (S.pacts || []).length + "/" + mp + '</b></h3><div class="pl-chips">' + pacts + '</div><p class="pl-note muted">' + t("pactNote") + "</p>" +
       "<h3>" + t("dishes") + ' <b class="pl-cap">' + Math.min((S.dishes || []).length, chef) + "/" + chef + '</b></h3>' +
       '<label class="pl-chef">' + t("chef") + ' <select data-act="chef">' + opts(1, D.rules.chefMax, chef) + '</select></label><div class="pl-chips">' + dishes + '</div><p class="pl-note muted">' + t("chefNote") + "</p>" +
@@ -861,16 +869,15 @@
     var skRows = sk.map(function (id) { var x = upInfo(id); return '<label class="pl-sklv">' + upIcon(id) + "<span>" + esc(x.n) + "</span>" + numIn("skl." + id, (S.skl || {})[id]) + "</label>"; }).join("");
     var a = S.acct || {};
     var gods = GODS.map(function (gd) { return "<label><small>" + gd.charAt(0).toUpperCase() + gd.slice(1) + "</small>" + numIn("god." + gd, (a.gods || {})[gd]) + "</label>"; }).join("");
-    return '<section class="pl-box" data-box="chr"><h2>' + t("chr") + "</h2>" +
+    return '<section class="pl-box"><h2>' + t("chr") + '</h2><div class="pl-chr2"><div>' +
       '<label class="pl-chef">' + t("lv") + " " + numIn("lv", S.lv, 90) + "</label>" +
-      "<h3>" + t("baseSt") + "</h3>" + stRow("base") + "<h3>" + t("runSt") + "</h3>" + stRow("run") +
-      "<h3>" + t("sklLv") + '</h3><div class="pl-sklvs">' + skRows + '</div><p class="pl-note muted">' + t("sklNote") + "</p>" +
+      "<h3>" + t("baseSt") + "</h3>" + stRow("base") + "<h3>" + t("runSt") + "</h3>" + stRow("run") + "</div><div><h3>" + t("sklLv") + '</h3><div class="pl-sklvs">' + skRows + '</div><p class="pl-note muted">' + t("sklNote") + "</p></div><div>" +
       '<div class="pl-st6 pl-acct"><label><small>' + t("marks") + "</small>" + numIn("acct.marks", a.marks) + "</label><label><small>" + t("boons") + "</small>" + numIn("acct.boons", a.boons) +
       "</label><label><small>" + t("stew") + "</small>" + numIn("acct.stew", a.stew, 110) + "</label>" +
       ((S.skl || {}).mammonite || a.bank ? "<label><small>" + t("bank") + "</small>" + numIn("acct.bank", a.bank, 130) + "</label>" : "") +
       (Object.keys(S.gear || {}).some(function (k) { return S.gear[k] && /mysteltainn$/.test(S.gear[k].id); }) || a.bash_kills ? "<label><small>" + t("bash_kills") + "</small>" + numIn("acct.bash_kills", a.bash_kills, 90) + "</label>" : "") + "</div>" +
       "<h3>" + t("gods") + '</h3><div class="pl-st6">' + gods + "</div>" +
-      '<label class="pl-chk"><input type="checkbox" data-ch="acct.upFull"' + (a.upFull !== false ? " checked" : "") + "> " + t("upFull") + "</label></section>";
+      '<label class="pl-chk"><input type="checkbox" data-ch="acct.upFull"' + (a.upFull !== false ? " checked" : "") + "> " + t("upFull") + "</label></div></div></section>";
   }
 
   var PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -1487,14 +1494,15 @@
   /* ---------------- slot editor (modal) ---------------- */
   /* the editor now opens inline, under the slots in the left column (#pl-edit); `modal` points at that container */
   var modal = null, filt = { q: "", r: "" }, editSlot = null;
+  var WANTFOCUS = false;
   function closeEditor() { editSlot = null; modal = null; render(); }
   function openEditor(slot) {
-    editSlot = slot; filt = { q: "", r: "" };
+    editSlot = slot; filt = { q: "", r: "" }; WANTFOCUS = true;
     render();
     var el = document.getElementById("pl-edit");
     if (el && el.getBoundingClientRect().top > window.innerHeight * 0.7) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
-  document.addEventListener("keydown", function (e) { if (e.key !== "Escape") return; var m = document.querySelector(".pl-modal"); if (m) { m.remove(); document.body.classList.remove("pl-lock"); } else if (editSlot) closeEditor(); });
+  document.addEventListener("keydown", function (e) { if (e.key !== "Escape") return; var m = document.querySelector(".pl-modal"); if (m) { m.remove(); document.body.classList.remove("pl-lock"); } else if (editSlot && !isFit()) closeEditor(); });
 
   function drawEditor() {
     modal = document.getElementById("pl-edit");
@@ -1505,7 +1513,7 @@
     var g = S.gear[slot];
     var head = '<div class="pl-mhead"><h2>' + esc(slotName(slot)) + '</h2><button class="btn icon" type="button" data-x aria-label="' + t("done") + '">×</button></div>';
     var body = g ? editItemHtml(slot, g) : listHtml(slot);
-    modal.innerHTML = '<div class="pl-mbox">' + head + '<div class="pl-mbody">' + body + "</div></div>";
+    modal.innerHTML = '<div class="pl-mbox">' + head + '<div class="pl-mbody' + (g ? " pl-mitem" : "") + '" data-keep="ed-' + TAB + slot + (g ? "-" + g.id : "") + '">' + body + "</div></div>";
     modal.querySelector("[data-x]").onclick = closeEditor;
     if (g) wireItem(slot, g); else wireList(slot);
   }
@@ -1515,13 +1523,14 @@
     var chosen = kind === "pact" ? S.pacts : kind === "dish" ? S.dishes : kind === "album" ? S.album : kind === "plag" ? S.plag : (S.pet ? [S.pet] : []);
     var title = t(kind === "pact" ? "pickPact" : kind === "dish" ? "pickDish" : kind === "album" ? "pickCard" : kind === "plag" ? "pickPlag" : "pickPet");
     var q = filt.q.toLowerCase();
+    var full = kind !== "pet" && chosen.length >= (kind === "pact" ? D.rules.maxPacts : kind === "dish" ? (S.chef || 1) : kind === "album" ? albumCap() : plagCap());
     var pool = kind === "plag" ? plagOptions() : Object.keys(src);
     var keys = pool.filter(function (k) { var n = kind === "pact" ? pactName(k) : src[k].n; return !q || n.toLowerCase().indexOf(q) >= 0 || L(src[k].d).toLowerCase().indexOf(q) >= 0; });
     var row = function (k) {
       var x = src[k], taken = chosen.indexOf(k) >= 0, n = kind === "pact" ? pactName(k) : x.n;
       var sub = kind === "pet" && x.mvp ? t("mvpPet") + (x.sk ? " · " + t("skill") + ": " + L(x.sk) : "") :
         kind === "album" ? L(D.slotNames[x.t]) + (x.mvp ? " · MVP" : "") : kind === "plag" ? t("from") + " " + x.boss : "";
-      return '<button type="button" class="pl-opt' + (taken ? " blocked" : "") + (x.mvp ? " r-l" : "") + '" data-k="' + k + '"' + (taken ? ' aria-disabled="true"' : "") + ">" + ico(x.ic) +
+      return '<button type="button" class="pl-opt' + (taken || full ? " blocked" : "") + (x.mvp ? " r-l" : "") + '" data-k="' + k + '"' + (taken || full ? ' aria-disabled="true"' : "") + ">" + ico(x.ic) +
         "<span><b>" + esc(n) + "</b>" + (sub || taken ? "<small>" + esc(sub) + (taken ? (sub ? " · " : "") + t("taken") : "") + "</small>" : "") + (x.d ? "<em>" + esc(L(x.d)) + "</em>" : "") + "</span></button>";
     };
     var list = "";
@@ -1542,7 +1551,7 @@
       list = keys.map(row).join("");
     }
     modal.innerHTML = '<div class="pl-mbox"><div class="pl-mhead"><h2>' + esc(title) + '</h2><button class="btn icon" type="button" data-x aria-label="' + t("done") + '">×</button></div>' +
-      '<div class="pl-mbody"><div class="pl-filter"><input type="search" placeholder="' + esc(t("search")) + '" value="' + esc(filt.q) + '"></div><div class="pl-opts">' + list + "</div></div></div>";
+      '<div class="pl-mbody" data-keep="ed-' + kind + '"><div class="pl-filter"><input type="search" placeholder="' + esc(t("search")) + '" value="' + esc(filt.q) + '">' + (full ? '<p class="pl-note muted">' + t("listFull") + "</p>" : "") + '</div><div class="pl-opts">' + list + "</div></div></div>";
     modal.querySelector("[data-x]").onclick = closeEditor;
     var inp = modal.querySelector(".pl-filter input");
     inp.oninput = function () { filt.q = inp.value; var pos = inp.selectionStart; drawPick(kind); var n2 = modal.querySelector(".pl-filter input"); n2.focus(); n2.setSelectionRange(pos, pos); };
@@ -1555,10 +1564,10 @@
         else if (kind === "pet") S.pet = k;
         else if (kind === "album" && S.album.length < albumCap()) S.album.push(k);
         else if (kind === "plag" && S.plag.length < plagCap()) S.plag.push(k);
-        persist(); closeEditor();
+        persist(); if (isFit()) render(); else closeEditor();
       };
     });
-    setTimeout(function () { inp.focus(); }, 0);
+    if (WANTFOCUS) { WANTFOCUS = false; setTimeout(function () { inp.focus({ preventScroll: true }); }, 0); }
   }
   function listHtml(slot) {
     var ids = Object.keys(D.items).filter(function (id) { return fitsSlot(slot, id); });
@@ -1594,7 +1603,7 @@
         persist(); render();
       };
     });
-    setTimeout(function () { inp.focus(); }, 0);
+    if (WANTFOCUS) { WANTFOCUS = false; setTimeout(function () { inp.focus({ preventScroll: true }); }, 0); }
   }
 
   function opts(n0, n1, cur, fmtf) { var s = ""; for (var i = n0; i <= n1; i++) s += '<option value="' + i + '"' + (i === cur ? " selected" : "") + ">" + (fmtf ? fmtf(i) : i) + "</option>"; return s; }
@@ -1623,7 +1632,7 @@
     if (n > 0) {
       g.cards = (g.cards || []).slice(0, n);
       var cardOpts = Object.keys(D.cards).filter(function (cid) { return cardFits(it, cid); }).sort(function (a, b) { return (D.cards[b].mvp || 0) - (D.cards[a].mvp || 0) || D.cards[a].n.localeCompare(D.cards[b].n); });
-      h += "<h3>" + t("cards") + " (" + (g.cards.length) + "/" + n + ")" + (it.wings && (g.refine || 0) >= 5 ? ' <small class="muted">' + t("wingSlot") + "</small>" : "") + "</h3>" + (it.wings ? '<p class="pl-note muted">' + t("mvpOnly") + "</p>" : "");
+      h += '<h3 class="pl-cardh">' + t("cards") + " (" + (g.cards.length) + "/" + n + ")" + (it.wings && (g.refine || 0) >= 5 ? ' <small class="muted">' + t("wingSlot") + "</small>" : "") + "</h3>" + (it.wings ? '<p class="pl-note muted">' + t("mvpOnly") + "</p>" : "");
       h += '<div class="pl-cardslots">';
       for (var i = 0; i < n; i++) {
         var cur = g.cards[i] || "";
