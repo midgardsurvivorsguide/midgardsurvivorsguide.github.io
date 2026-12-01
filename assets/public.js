@@ -116,6 +116,14 @@
     var st = { cls: "", goal: "", oath: 0, sort: "", page: 0, items: [], more: false, busy: false, loaded: null };
     var want = (location.search.match(/[?&]pb=([2-9A-HJ-NP-Z]{8})/) || location.hash.match(/^#public-([2-9A-HJ-NP-Z]{8})$/) || [])[1];
     var base = "";
+    var marks = function () {
+      var bar = panel.querySelector(".pubcls"); if (!bar) return;
+      bar.classList.toggle("filtering", !!st.cls);
+      bar.querySelectorAll(".clschip").forEach(function (c) {
+        var on = c.getAttribute("data-cls") === st.cls; c.setAttribute("aria-pressed", on ? "true" : "false");
+        if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = c.offsetLeft - bar.offsetLeft - (bar.clientWidth - c.offsetWidth) / 2;
+      });
+    };
     var shell = function () {
       var goals = ["", "hell15", "emperium", "mvp", "farm", "other"].map(function (g) {
         return '<option value="' + g + '"' + (st.goal === g ? " selected" : "") + ">" + (g ? t("g_" + g) : t("all")) + "</option>";
@@ -127,7 +135,15 @@
         "</select></label><label>" + t("sort") + ' <select data-pf="sort">' + [["", "s_def"], ["top", "s_top"], ["new", "s_new"]].map(function (o) {
           return '<option value="' + o[0] + '"' + (st.sort === o[0] ? " selected" : "") + ">" + t(o[1]) + "</option>"; }).join("") +
         '</select></label><a class="btn pl-primary" href="planner/">' + t("publish") + "</a></div></div>" +
-        '<div class="howto pub-howto">' + howtoHtml(false) + '</div><div class="pubgrid"></div><div class="pubfoot"></div>';
+        '<div class="howto pub-howto">' + howtoHtml(false) + '</div><nav class="clsbar pubcls" aria-label="Classes"></nav><div class="pubgrid"></div><div class="pubfoot"></div>';
+      /* class bar: copies of the home chips; a click goes to the original, so the filter and the URL (#public/<class>) stay one state (site.js) */
+      var bar = panel.querySelector(".pubcls");
+      document.querySelectorAll(".homebar .clschip").forEach(function (c) { bar.appendChild(c.cloneNode(true)); });
+      bar.addEventListener("click", function (e) {
+        var c = e.target.closest(".clschip"), o = c && document.querySelector('.homebar .clschip[data-cls="' + c.getAttribute("data-cls") + '"]');
+        if (o) o.click();
+      });
+      marks();
       var hw = panel.querySelector(".pub-howto"), open = false;
       hw.addEventListener("click", function (e) { if (!e.target.closest("[data-howto]")) return; open = !open; hw.innerHTML = howtoHtml(open); });
       panel.querySelector('[data-pf="goal"]').onchange = function (e) {
@@ -145,23 +161,25 @@
       if (want) { var el = document.getElementById("pb-" + want); if (el) { el.classList.add("pubhi"); el.scrollIntoView({ block: "center" }); want = null; } }
     };
     var load = function (reset) {
-      if (st.busy) return;
+      if (st.busy && !reset) return;
+      var run = st.run = (st.run || 0) + 1;   // a newer filter wins over a page still loading
       if (reset) { st.page = 0; st.items = []; }
       st.busy = true; paint();
       var q = API + "/p?page=" + st.page + (st.cls ? "&cls=" + st.cls : "") + (st.goal ? "&goal=" + st.goal : "") + (st.goal === "hell15" && st.oath ? "&oath=" + st.oath : "") + (st.sort ? "&sort=" + st.sort : "");
       fetch(q).then(function (r) { return r.json(); }).then(function (j) {
+        if (run !== st.run) return;
         st.items = st.items.concat(j.items || []); st.more = !!j.more; st.page++; st.busy = false;
         if (want && !st.items.some(function (b) { return b.id === want; })) {
-          return fetch(API + "/p/" + want).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) { if (b && b.id) st.items.unshift(b); paint(); });
+          return fetch(API + "/p/" + want).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) { if (run === st.run && b && b.id) st.items.unshift(b); paint(); });
         }
         paint();
-      }, function () { st.busy = false; panel.querySelector(".pubgrid").innerHTML = '<p class="muted">' + t("fail") + "</p>"; });
+      }, function () { if (run !== st.run) return; st.busy = false; panel.querySelector(".pubgrid").innerHTML = '<p class="muted">' + t("fail") + "</p>"; });
     };
     document.addEventListener("msg-home", function (e) {
       var d = e.detail || {};
       if (d.lv !== "public") return;
-      if (st.loaded === null) { shell(); st.cls = d.cls || ""; st.loaded = st.cls; load(true); return; }
-      if ((d.cls || "") !== st.cls) { st.cls = d.cls || ""; load(true); }
+      if (st.loaded === null) { st.cls = d.cls || ""; shell(); st.loaded = st.cls; load(true); return; }
+      if ((d.cls || "") !== st.cls) { st.cls = d.cls || ""; marks(); load(true); }
     });
     /* site.js may have opened the tab before this script loaded */
     if (document.querySelector('.lvtab[data-lv="public"][aria-selected="true"]')) {

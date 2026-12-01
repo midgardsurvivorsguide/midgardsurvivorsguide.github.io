@@ -752,8 +752,8 @@ html:not(.dark) .sub-btn.lv-beginner b { color: #23733a; } html:not(.dark) .sub-
 
 /* home class filter: chosen chip stands out, the rest step back; status line with "Clear filter" */
 .is-off { display: none !important; }
-.homebar.filtering .clschip[aria-pressed="false"] { filter: saturate(.35) brightness(.7); }
-.homebar.filtering .clschip[aria-pressed="false"]:hover { filter: saturate(.8) brightness(1); }
+.homebar.filtering .clschip[aria-pressed="false"], .pubcls.filtering .clschip[aria-pressed="false"] { filter: saturate(.35) brightness(.7); }
+.homebar.filtering .clschip[aria-pressed="false"]:hover, .pubcls.filtering .clschip[aria-pressed="false"]:hover { filter: saturate(.8) brightness(1); }
 .clschip[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 1px; }
 .clsfilter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 0 10px; font-size: 13px; }
 .clsfilter[hidden], .homebar[data-lv="public"] .clsfilter { display: none; }
@@ -1014,6 +1014,7 @@ html.dark .card-acts .pl-primary { color: var(--on-red); }
 .howto .howto-btn { font-size: 12px; padding: 5px 12px; }
 .howto .video { margin-top: 10px; }
 .pub-howto { margin: 0 0 14px; }
+.pubcls { padding: 2px 2px 14px; }
 .pl-impdd .vchap .vjump { font-size: 11px; padding: 4px 8px; }
 
 /* likes / dislikes (Public Builds, Feedback) */
