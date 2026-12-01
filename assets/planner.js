@@ -366,7 +366,7 @@
   /* ---------------- per-item rules ---------------- */
   function slotless(it) { return it.s === "soul" || (it.s === "low" && it.face); }
   function noRoll(it) { return it.r === "l" || it.r === "u" || !!it.wings; }   // legendaries, uniques and Tower wings drop with 0 slots (Equipment.make(id, 0))
-  function natSlots(g) { var it = D.items[g.id]; return it.fs !== undefined ? it.fs : (slotless(it) || noRoll(it) ? 0 : D.rules.naturalSlots); }   // Epic: always 3 (user rule)
+  function natSlots(g) { var it = D.items[g.id]; return it.fs !== undefined ? it.fs : (it.s === "soul" || noRoll(it) ? 0 : D.rules.naturalSlots); }   // lower face too: no card sockets, but the Tower drops it with 3 slots (stats ×2, trait): tower_run.gd::_face_drop. Epic: always 3 (user rule)
   function sockets(g) {
     var it = D.items[g.id];
     if (slotless(it)) return 0;
@@ -377,6 +377,8 @@
   function canTrait(g) { var it = D.items[g.id]; return natSlots(g) >= 1 && !it.fixed && it.r !== "l" && it.r !== "u" && it.r !== "s" && !it.wings; }
   function traitTier(g) { return Math.max(1, Math.min(3, natSlots(g))); }
   function gradable(it) { return it.s === "weapon" || !!D.gearGrades[it.s]; }
+  /* player.gd::ore_refine_cap: Oridecon Research raises the cap during the run, +2 per level up to level 5 */
+  function refineCap() { return D.rules.maxRefine + 2 * Math.min(5, +(S.skl && S.skl.oridecon_research) || 0); }
   function refinable(it) { return it.s !== "soul" && !it.fixed; }
   /* equipment.gd::card_kind: an upper-face piece takes headgear cards, a lower-face piece takes none */
   function cardFits(it, cid) { var c = D.cards[cid]; if (!c) return false; if (it.wings) return !!c.mvp; if (it.face) return it.s === "mid" && c.t === "head"; return c.t === slotKind(it.s === "acc" ? "acc" : it.s); }
@@ -1538,7 +1540,7 @@
       b.onclick = function () {
         if (b.classList.contains("blocked")) return;
         var id = b.getAttribute("data-id"), it = D.items[id];
-        S.gear[slot] = { id: id, refine: refinable(it) ? D.rules.maxRefine : 0, slots: it.fs !== undefined ? it.fs : (slotless(it) || noRoll(it) ? 0 : D.rules.naturalSlots), extra: !slotless(it) ? extraCap(it) : 0, cards: [], pot: [] };
+        S.gear[slot] = { id: id, refine: refinable(it) ? D.rules.maxRefine : 0, slots: natSlots({ id: id }), extra: !slotless(it) ? extraCap(it) : 0, cards: [], pot: [] };
         if (slot === "weapon" && it.th && S.gear.shield) delete S.gear.shield;
         persist(); render();
       };
@@ -1555,7 +1557,7 @@
     if (statRows) h += '<div class="pl-istats">' + statRows + "</div>";
     if (slot === "shield" && it.s === "weapon") h += '<p class="pl-note muted">' + t("leftHalf") + "</p>";
     var grid = "";
-    if (refinable(it)) grid += '<label>' + t("refine") + '<select data-f="refine">' + opts(0, D.rules.maxRefine, g.refine || 0, function (i) { return "+" + i; }) + "</select></label>";
+    if (refinable(it)) grid += '<label>' + t("refine") + '<select data-f="refine">' + opts(0, refineCap(), g.refine || 0, function (i) { return "+" + i; }) + "</select></label>";
     if (it.s === "weapon" && D.endow) {   // Narakusa endow: equipment.gd weapon_element (the item's "endow" overrides its element)
       var elOpts = '<option value="">' + esc(t("elOrig") + " (" + L(D.elements[it.el || "neutral"])) + ")</option>" +
         ["neutral"].concat(D.endow).filter(function (e) { return e !== (it.el || "neutral"); }).map(function (e) { return '<option value="' + e + '"' + (g.endow === e ? " selected" : "") + ">" + esc(L(D.elements[e])) + "</option>"; }).join("");
@@ -1801,7 +1803,7 @@
       if (g.trait && !D.traits[g.trait]) bad.push(slot + ": unknown trait " + g.trait);
       if ((g.pot || []).length > 3) bad.push(slot + ": " + g.pot.length + " Star Potential lines");
       (g.pot || []).forEach(function (l) { if (!D.pot[l.k] || l.t < 1 || l.t > 4) bad.push(slot + ": bad Star Potential " + JSON.stringify(l)); });
-      if ((g.refine || 0) > D.rules.maxRefine || ((g.refine || 0) && !refinable(it))) bad.push(slot + ": refine " + g.refine);
+      if ((g.refine || 0) > refineCap() || ((g.refine || 0) && !refinable(it))) bad.push(slot + ": refine " + g.refine);
       if ((g.grade || 0) && (!gradable(it) || (g.refine || 0) < D.rules.gradeMinRefine)) bad.push(slot + ": grade " + g.grade + " needs +" + D.rules.gradeMinRefine);
       if (slot === "soul" && !soulOpen()) bad.push("soul slot closed");
       same(slot, { id: g.id, cards: g.cards || [], trait: g.trait || null, pot: g.pot || [], refine: g.refine || 0, grade: g.grade || 0 },
