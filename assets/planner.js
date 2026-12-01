@@ -243,10 +243,22 @@
     mtYmir: ["Ymir: you x%s", "Ymir: você x%s", "Ymir: tú x%s", "尤彌爾：你 x%s"],
     simTotalAll: ["Total damage", "Dano total", "Daño total", "總傷害"],
     simBossHp: ["MVP health", "Vida do MVP", "Vida del MVP", "MVP 生命"], simKill: ["Time to kill", "Tempo para matar", "Tiempo para matar", "擊殺時間"],
-    simUnsup: ["Simulated: basic attacks, procs (Heal, Envenom, Holy Light), Lex Aeterna and every damage over time from the game code (poison ticks and corrosion, bleed bursts, burn with heat). Active skills, Mirror Image, combos and summons are coming next.",
-      "Simulado: ataques básicos, procs (Heal, Envenom, Holy Light), Lex Aeterna e todo dano ao longo do tempo do código do jogo (ticks e corrosão do veneno, estouros de sangramento, queimadura com calor). Skills ativas, Mirror Image, combos e invocações vêm em seguida.",
-      "Simulado: ataques básicos, procs (Heal, Envenom, Holy Light), Lex Aeterna y todo daño en el tiempo del código del juego (ticks y corrosión del veneno, estallidos de sangrado, quemadura con calor). Habilidades activas, Mirror Image, combos e invocaciones vienen después.",
-      "已模擬：普攻、觸發（Heal、Envenom、Holy Light）、Lex Aeterna，以及遊戲程式中的所有持續傷害（毒的跳傷與腐蝕、流血爆發、帶熱度的燃燒）。主動技能、Mirror Image、連擊與召喚之後推出。"],
+    simUnsup: ["Simulated from the game code: basic attacks, active skills, procs, combos, pets, Lex Aeterna and damage over time.",
+      "Simulado a partir do código do jogo: ataques básicos, skills ativas, procs, combos, pets, Lex Aeterna e dano ao longo do tempo.",
+      "Simulado a partir del código del juego: ataques básicos, habilidades activas, procs, combos, mascotas, Lex Aeterna y daño en el tiempo.",
+      "依遊戲程式碼模擬：普攻、主動技能、觸發、連擊、寵物、Lex Aeterna 與持續傷害。"],
+    loHead: ["Not in this number yet", "Ainda fora deste número", "Aún fuera de este número", "此數字尚未包含"],
+    loNote: ["This build uses things the engine does not simulate, so its real damage is different:",
+      "Esta build usa coisas que o motor ainda não simula, então o dano real é diferente:",
+      "Esta build usa cosas que el motor aún no simula, así que el daño real es distinto:", "此配置包含引擎尚未模擬的內容，實際傷害會不同："],
+    lo_skill: ["Skills", "Skills", "Habilidades", "技能"], lo_item: ["Item powers", "Poderes de itens", "Poderes de objetos", "裝備特效"],
+    lo_proc: ["Procs", "Procs", "Procs", "觸發"], lo_class: ["Class mechanics", "Mecânicas da classe", "Mecánicas de clase", "職業機制"],
+    lo_forge: ["forge heat", "calor da forja", "calor de la forja", "鍛造熱度"], lo_songs: ["songs, notes and Bis", "canções, notas e Bis", "canciones, notas y Bis", "歌曲、音符與 Bis"],
+    lo_spirits: ["spirits and resonance", "espíritos e ressonância", "espíritus y resonancia", "靈魂與共鳴"], lo_loot: ["Drop charges and fear", "cargas de Drop e medo", "cargas de Drop y miedo", "Drop 層數與恐懼"],
+    lo_lk: ["Edge, parry and Berserk", "Fio, aparada e Berserk", "Filo, parada y Berserk", "劍鋒、格擋與 Berserk"], lo_paladin: ["blocked hits, reflected damage, Royal Guard charges", "golpes bloqueados, dano refletido, cargas do Royal Guard", "golpes bloqueados, daño reflejado, cargas de Royal Guard", "格擋、反射傷害、Royal Guard 充能"],
+    lo_marks: ["weapon marks", "marcas das armas", "marcas de las armas", "武器標記"], lo_homun: ["Homunculus and plants", "Homunculus e plantas", "Homunculus y plantas", "生命體與植物"],
+    lo_animals: ["animals", "animais", "animales", "動物"], lo_falcon: ["traps and arrow marks", "armadilhas e marcas de flecha", "trampas y marcas de flecha", "陷阱與箭矢標記"],
+    lo_stars: ["Union and Counter Kick", "Union e Counter Kick", "Union y Counter Kick", "Union 與 Counter Kick"], lo_charms: ["charms and shuriken streak", "amuletos e sequência de shuriken", "amuletos y racha de shuriken", "護符與手裏劍連擊"],
     mtTitle: ["DPS", "DPS", "DPS", "DPS"],
     mtWait: ["No damage yet", "Sem dano ainda", "Sin daño todavía", "尚無傷害"],
     mtPlay: ["Play", "Reproduzir", "Reproducir", "播放"], mtPause: ["Pause", "Pausar", "Pausar", "暫停"],
@@ -1111,7 +1123,7 @@
     if (k === "lex") return "Lex Aeterna";
     if (T["pt_" + k]) return t("pt_" + k);
     /* caster.py rows: skill id, proc:<skill>[@hit], pet:<pet>[:<skill>], burn:/bleed:/poison:<any of those> */
-    var own = { u_coma: "Coma", status_combo: "Status Combo", wiz_combo: "Elemental Combo" };
+    var own = { u_coma: "Coma", status_combo: "Status Combo", wiz_combo: "Elemental Combo", u_sonic: "Infiltrator", auto_counter: "Auto Counter" };
     if (own[k]) return own[k];
     var c = k.indexOf(":"), head = c < 0 ? "" : k.slice(0, c), rest = k.slice(c + 1);
     if ((head === "burn" || head === "bleed" || head === "poison") && T["pt_" + head]) return mtName(rest) + " (" + t("pt_" + head) + ")";
@@ -1225,6 +1237,12 @@
       var a = r.acct || {}, ga = (a.gods || []).length, ka = (a.karma_altars || []).length;
       body += '<p class="pl-row"><b>' + (r.estimate ? t("simEst") + " (" + o.minutes + " min)" : t("simAcctShort")) + ":</b> ~" + ga + " " + t("simAltarsAll") + " · ~" + ka + " " + t(a.path === "light" ? "simKarmaL" : "simKarma") +
         (a.path === "light" ? "" : " · ~" + a.marks + " " + t("simMarks")) + " · ~" + a.boons + " " + t("simBoons") + "</p>";
+      if (r.left_out && r.left_out.length) {
+        var lo = { "class": [], skill: [], item: [], proc: [] };
+        r.left_out.forEach(function (z) { if (lo[z[0]]) lo[z[0]].push(z[0] === "class" ? (T["lo_" + z[1]] ? t("lo_" + z[1]) : z[1]) : z[0] === "item" ? (D.items[z[1]] ? L(D.items[z[1]].n) : z[1]) : mtSkill(z[1])); });
+        body += '<div class="pl-note bad-note" id="pl-lo"><b>' + t("loHead") + "</b><br>" + t("loNote") + "<br>" + Object.keys(lo).filter(function (k) { return lo[k].length; })
+          .map(function (k) { return "<b>" + t("lo_" + k) + ":</b> " + lo[k].map(esc).join(", "); }).join("<br>") + "</div>";
+      }
       body += '<p class="pl-note muted">' + (r.estimate ? t("simNote") + " " : "") + (r.el ? t("simMvpNote") + " " : "") + t("simUnsup") + ' <span class="muted">engine ' + esc(r.version || CALCV) + "</span></p>";
     }
     el.innerHTML = form + body;
