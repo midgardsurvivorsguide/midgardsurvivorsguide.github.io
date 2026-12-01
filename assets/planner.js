@@ -206,7 +206,6 @@
       "目前的配裝已被取代（復原可還原）。模擬 DPS 現在使用這場的加成。"],
     impVer: ["Exported from game version %s; the planner is on %s.", "Exportado da versão %s do jogo; o planner está na %s.", "Exportado de la versión %s del juego; el planificador está en la %s.", "匯出自遊戲版本 %s；規劃器為 %s。"],
     sim: ["Simulate DPS", "Simular DPS", "Simular DPS", "模擬 DPS"],
-    simTarget: ["Target", "Alvo", "Objetivo", "目標"],
     simPath: ["Run path", "Caminho da run", "Ruta de la partida", "路線"],
     simDark: ["Niflheim (Hel): more damage", "Niflheim (Hel): mais dano", "Niflheim (Hel): más daño", "尼芙爾海姆（Hel）：更多傷害"],
     simLight: ["Valhalla: more life", "Valhalla: mais vida", "Valhalla: más vida", "英靈殿：更多生命"],
@@ -231,10 +230,6 @@
       "Médias tiradas dos tempos do próprio jogo: um altar de deus a cada 60–90 s (você reza em todos), um demônio corrompido a cada 110–160 s (Hel Mark no Niflheim), um altar de karma a cada 150–210 s. O primeiro MVP vem aos 8:00 (60 s antes por altar de Valkyrie) e depois um a cada 160 s no modo infinito; cada MVP vencido abre uma raid de caminho, e cada raid de caminho vencida é uma bênção. O relógio da run para durante as raids. Runs reais variam com sorte e escolhas.",
       "Promedios de los tiempos del propio juego: un altar de dios cada 60–90 s (rezas en todos), un demonio corrupto cada 110–160 s (Hel Mark en Niflheim), un altar de karma cada 150–210 s. El primer MVP llega a las 8:00 (60 s antes por altar de Valkyrie) y luego uno cada 160 s en modo infinito; cada MVP vencido abre una incursión de ruta, y cada incursión ganada es una bendición. El reloj de la partida se detiene durante las incursiones. Las partidas reales varían con la suerte y las decisiones.",
       "依遊戲本身的計時取平均：每 60–90 秒一座神壇（每座都祈禱）、每 110–160 秒一個腐化惡魔（尼芙爾海姆的 Hel 印記）、每 150–210 秒一座業力神壇。第一隻 MVP 在 8:00 出現（每座 Valkyrie 神壇提前 60 秒），之後無盡模式每 160 秒一隻；每擊敗一隻 MVP 會開啟路線襲擊，每贏一次路線襲擊得一個祝福。襲擊期間遊戲計時會暫停。實際遊戲會因運氣與選擇而不同。"],
-    simMvpNote: ["MVP: it stands still and uses no mechanics; you hit until it dies. Its health follows the game (mvp_raid.gd): at least your measured DPS × 1.3 × 45 s × the boss's own multiplier, so it lasts about 58 s of your damage on a neutral target and grows as your damage grows. From 40 s on, Ymir's Heart raises your damage. The element table applies per hit type (basic attack = weapon element, Heal and Holy Light = Holy, Envenom = Poison).",
-      "MVP: fica parado e não usa mecânicas; você bate até ele morrer. A vida segue o jogo (mvp_raid.gd): no mínimo seu DPS medido × 1,3 × 45 s × o multiplicador do chefe, então dura uns 58 s do seu dano num alvo neutro e cresce junto com o seu dano. A partir dos 40 s o Coração de Ymir aumenta seu dano. A tabela de elementos vale por tipo de golpe (ataque básico = elemento da arma, Heal e Holy Light = Sagrado, Envenom = Veneno).",
-      "MVP: se queda quieto y no usa mecánicas; golpeas hasta que muere. Su vida sigue al juego (mvp_raid.gd): como mínimo tu DPS medido × 1,3 × 45 s × el multiplicador del jefe, así que dura unos 58 s de tu daño en un objetivo neutro y crece con tu daño. Desde los 40 s el Corazón de Ymir sube tu daño. La tabla de elementos se aplica por tipo de golpe (ataque básico = elemento del arma, Heal y Holy Light = Sagrado, Envenom = Veneno).",
-      "MVP：站著不動、不使用機制，你一直打到牠倒下。生命依照遊戲（mvp_raid.gd）：至少為你的實測 DPS × 1.3 × 45 秒 × 首領自身倍率，因此在中性目標上約撐你 58 秒的傷害，並隨你的傷害成長。40 秒後尤彌爾之心會提高你的傷害。屬性表依攻擊類型套用（普攻 = 武器屬性，治療與神聖之光 = 聖，Envenom = 毒）。"],
     mtTest: ["Test", "Testar", "Probar", "測試"], mtCont: ["Continue", "Continuar", "Continuar", "繼續"],
     mtRetest: ["Test again", "Testar de novo", "Probar de nuevo", "再測一次"],
     mtHp: ["HP", "Vida", "Vida", "HP"],
@@ -612,7 +607,7 @@
       holy: Math.max(0, Math.min(D.rules.holyMax, o.holy === undefined ? D.rules.holyMax : +o.holy)), fill: o.fill === undefined ? true : !!o.fill,
       gameCode: /^[0-9A-Z]{8}([0-9A-Z]{4})?$/.test(o.gameCode || "") ? o.gameCode : "", gameSig: typeof o.gameSig === "string" ? o.gameSig.slice(0, 16) : "",
       noEvo: (o.noEvo || []).filter(function (x, i, a) { return typeof x === "string" && D.skills[x] && a.indexOf(x) === i; }),   // skills the player did not evolve into EX
-      sim: (o.sim && typeof o.sim === "object") ? { target: String(o.sim.target || "emperium"), path: o.sim.path === "light" ? "light" : "dark", minutes: Math.max(1, Math.min(120, +o.sim.minutes || 40)), acct: !!o.sim.acct } : {} });
+      sim: (o.sim && typeof o.sim === "object") ? { target: "emperium", path: o.sim.path === "light" ? "light" : "dark", minutes: Math.max(1, Math.min(120, +o.sim.minutes || 40)), acct: !!o.sim.acct } : {} });
   }
 
   /* ---------------- rendering ---------------- */
@@ -1101,7 +1096,7 @@
   function f2(v, d) { return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString(); }
   function big(v) { return v >= 1e6 ? v.toExponential(2).replace("e+", "e") : f2(v, v < 10 ? 3 : v < 100 ? 2 : 0); }
   var SIMRES = null, SIMBUSY = false;
-  function simOpts() { var o = S.sim || {}; return { target: o.target || "emperium", path: o.path === "light" ? "light" : "dark", minutes: Math.max(1, Math.min(40, +o.minutes || 40)), estimate: o.acct ? false : true }; }
+  function simOpts() { var o = S.sim || {}; return { target: "emperium", path: o.path === "light" ? "light" : "dark", minutes: Math.max(1, Math.min(40, +o.minutes || 40)), estimate: o.acct ? false : true }; }
   function runSim() {
     if (!PY) return;
     try { SIMRES = JSON.parse(PY.globals.get("web").simulate(JSON.stringify(engineState()), JSON.stringify(simOpts()))); } catch (e) { SIMRES = { ok: false, error: String(e) }; }
@@ -1224,9 +1219,8 @@
   function drawSim() {
     mtStop();
     var el = document.getElementById("pl-sim-body"); if (!el) return;
-    var o = simOpts(), tg = '<option value="emperium"' + (o.target === "emperium" ? " selected" : "") + ">Emperium Festival</option>" +
-      (D.mvps || []).map(function (m) { return '<option value="' + m.id + '"' + (o.target === m.id ? " selected" : "") + ">" + esc(m.n) + " · " + esc(elName(m.el)) + "</option>"; }).join("");
-    var form = '<div class="pl-simf"><label>' + t("simTarget") + '<select data-sim="target">' + tg + "</select></label>" +
+    var o = simOpts();      // Emperium Festival only: the MVP targets were taken out on 2026-11-30 (user)
+    var form = '<div class="pl-simf">' +
       '<label>' + t("simPath") + '<select data-sim="path"' + (S.sim && S.sim.acct ? " disabled" : "") + '><option value="dark"' + (o.path === "dark" ? " selected" : "") + ">" + t("simDark") + '</option><option value="light"' + (o.path === "light" ? " selected" : "") + ">" + t("simLight") + "</option></select></label>" +
       '<label>' + t("simMin") + '<input type="number" min="1" max="40" step="5" data-sim="minutes" value="' + o.minutes + '"' + (S.sim && S.sim.acct ? " disabled" : "") + "></label>" +
       '<label class="pl-chk"><input type="checkbox" data-sim="acct"' + (S.sim && S.sim.acct ? " checked" : "") + "> " + t("simAcct") + "</label></div>";
@@ -1251,7 +1245,7 @@
         body += '<div class="pl-note bad-note" id="pl-lo"><b>' + t("loHead") + "</b><br>" + t("loNote") + "<br>" + Object.keys(lo).filter(function (k) { return lo[k].length; })
           .map(function (k) { return "<b>" + t("lo_" + k) + ":</b> " + lo[k].map(esc).join(", "); }).join("<br>") + "</div>";
       }
-      body += '<p class="pl-note muted">' + (r.estimate ? t("simNote") + " " : "") + (r.el ? t("simMvpNote") + " " : "") + t("simUnsup") + ' <span class="muted">engine ' + esc(r.version || CALCV) + "</span></p>";
+      body += '<p class="pl-note muted">' + (r.estimate ? t("simNote") + " " : "") + t("simUnsup") + ' <span class="muted">engine ' + esc(r.version || CALCV) + "</span></p>";
     }
     el.innerHTML = form + body;
     el.querySelectorAll("[data-sim]").forEach(function (inp) {
