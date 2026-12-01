@@ -151,6 +151,10 @@
     boons: ["Hel's Pact boons", "Bênçãos do Hel's Pact", "Bendiciones del Hel's Pact", "Hel's Pact 祝福"],
     gods: ["God altars (how many of each)", "Altares de deuses (quantos de cada)", "Altares de dioses (cuántos de cada)", "神之祭壇（各幾個）"],
     upFull: ["Account upgrades (Kafra, Sage...) at max", "Upgrades da conta (Kafra, Sage...) no máximo", "Mejoras de cuenta (Kafra, Sage...) al máximo", "帳號強化（Kafra、Sage…）全滿"],
+    bank: ["Zeny in the bank (Golden Axe, Mammonite EX)", "Zeny no banco (Golden Axe, Mammonite EX)", "Zeny en el banco (Golden Axe, Mammonite EX)", "銀行 Zeny（Golden Axe、Mammonite EX）"],
+    bash_kills: ["Mysteltainn kills in the run (Bash)", "Mortes da Mysteltainn na run (Bash)", "Muertes de Mysteltainn en la partida (Bash)", "本局 Mysteltainn 擊殺數（Bash）"],
+    lo_input: ["Fill in (Character)", "Preencha (Personagem)", "Rellena (Personaje)", "請填寫（角色）"],
+    lo_none: ["No effect on the Emperium (rule of the game)", "Sem efeito no Emperium (regra do jogo)", "Sin efecto en el Emperium (regla del juego)", "對 Emperium 無效（遊戲規則）"],
     stew: ["Extra HP from Immortal Stew", "HP extra do Immortal Stew", "HP extra de Immortal Stew", "Immortal Stew 額外 HP"],
     sheet: ["Character sheet", "Ficha do personagem", "Ficha del personaje", "角色數據"],
     pub: ["Publish build", "Publicar build", "Publicar build", "公開配裝"],
@@ -522,7 +526,7 @@
     var skl = {}; for (var k in o.skl || {}) if (upInfo(k) && STATS.indexOf(k) < 0) { var v = num(o.skl[k], 0, 9999); if (v) skl[k] = v; }
     var a = o.acct || {}, gods = {}; GODS.forEach(function (gd) { var n = num((a.gods || {})[gd], 0, 99); if (n) gods[gd] = n; });
     return { lv: num(o.lv === undefined ? 100 : o.lv, 1, 9999), base: st(o.base), run: st(o.run), skl: skl,
-      acct: { marks: num(a.marks, 0, 999), boons: num(a.boons, 0, 99), gods: gods, upFull: a.upFull === undefined ? true : !!a.upFull, stew: num(a.stew, 0, 9999999), hp: num(a.hp, 0, 9e14),
+      acct: { marks: num(a.marks, 0, 999), boons: num(a.boons, 0, 99), gods: gods, upFull: a.upFull === undefined ? true : !!a.upFull, stew: num(a.stew, 0, 9999999), bank: num(a.bank, 0, 9e15), bash_kills: num(a.bash_kills, 0, 999999), hp: num(a.hp, 0, 9e14),
         ups: (function () { var u = {}; for (var k in a.ups || {}) { var v = num(a.ups[k], 0, 999); if (v && /^[a-z_]+$/.test(k)) u[k] = v; } return u; })() } };
   }
   /* undo: every persist() pushes the state that was there before (up to 60 steps) */
@@ -801,7 +805,9 @@
       "<h3>" + t("baseSt") + "</h3>" + stRow("base") + "<h3>" + t("runSt") + "</h3>" + stRow("run") +
       "<h3>" + t("sklLv") + '</h3><div class="pl-sklvs">' + skRows + '</div><p class="pl-note muted">' + t("sklNote") + "</p>" +
       '<div class="pl-st6 pl-acct"><label><small>' + t("marks") + "</small>" + numIn("acct.marks", a.marks) + "</label><label><small>" + t("boons") + "</small>" + numIn("acct.boons", a.boons) +
-      "</label><label><small>" + t("stew") + "</small>" + numIn("acct.stew", a.stew, 110) + "</label></div>" +
+      "</label><label><small>" + t("stew") + "</small>" + numIn("acct.stew", a.stew, 110) + "</label>" +
+      ((S.skl || {}).mammonite || a.bank ? "<label><small>" + t("bank") + "</small>" + numIn("acct.bank", a.bank, 130) + "</label>" : "") +
+      (Object.keys(S.gear || {}).some(function (k) { return S.gear[k] && /mysteltainn$/.test(S.gear[k].id); }) || a.bash_kills ? "<label><small>" + t("bash_kills") + "</small>" + numIn("acct.bash_kills", a.bash_kills, 90) + "</label>" : "") + "</div>" +
       "<h3>" + t("gods") + '</h3><div class="pl-st6">' + gods + "</div>" +
       '<label class="pl-chk"><input type="checkbox" data-ch="acct.upFull"' + (a.upFull !== false ? " checked" : "") + "> " + t("upFull") + "</label></section>";
   }
@@ -1121,6 +1127,10 @@
     if (v >= 1000) return (v / 1000).toFixed(1) + "k";
     return String(Math.round(v));
   }
+  /* game_data.gd UNIQUE_TAGS: meter rows of the unique items */
+  var UNIQ = { u_scythe: "crescent_scythe", u_moon: "moonlight_dagger", u_quake: "orcish_axe", u_bishop: "bishop_bible", u_flies: "beelzebub_wing", u_kraken: "huuma_kraken",
+    u_maya: "maya_crown", u_queen: "queen_wings", u_owl: "storm_bow", u_overload: "juperos_railgun", u_excalibur: "sacred_excalibur", u_gift: "santa_hat",
+    u_clones: "clone_blade", u_tiger: "tiger_footskin", u_blood: "corrupt_spear", u_volcano: "ifrit_mask", u_shatter: "glacial_heart", u_bulwark: "imperial_guard", gungnir: "gungnir" };
   function mtName(k) {
     var sk = { heal: "Heal", heal_hit: "Heal", envenom: "Envenom", holy_light: "Holy Light" };
     if (k === "heal_hit") return t("mtAutoHit").replace("%s", sk[k]);
@@ -1128,8 +1138,9 @@
     if (k === "lex") return "Lex Aeterna";
     if (T["pt_" + k]) return t("pt_" + k);
     /* caster.py rows: skill id, proc:<skill>[@hit], pet:<pet>[:<skill>], burn:/bleed:/poison:<any of those> */
-    var own = { u_coma: "Coma", status_combo: "Status Combo", wiz_combo: "Elemental Combo", u_sonic: "Infiltrator", auto_counter: "Auto Counter" };
+    var own = { u_coma: "Coma", status_combo: "Status Combo", wiz_combo: "Elemental Combo", u_sonic: "Infiltrator", auto_counter: "Auto Counter", heal_own: "Heal", gungnir: "Gungnir" };
     if (own[k]) return own[k];
+    if (UNIQ[k] && D.items[UNIQ[k]]) return L(D.items[UNIQ[k]].n);
     var c = k.indexOf(":"), head = c < 0 ? "" : k.slice(0, c), rest = k.slice(c + 1);
     if ((head === "burn" || head === "bleed" || head === "poison") && T["pt_" + head]) return mtName(rest) + " (" + t("pt_" + head) + ")";
     if (head === "proc") return t(/@hit$/.test(rest) ? "mtAutoHit" : "mtAuto").replace("%s", mtSkill(rest.split("@")[0]));
@@ -1138,6 +1149,8 @@
   }
   function mtSkill(id) { return (D.meterNames && D.meterNames[id]) || id.replace(/_/g, " "); }
   function mtIcon(k) {
+    var uq = UNIQ[k.replace(/^(burn|bleed|poison):/, "")]; if (uq && D.items[uq]) return ico(D.items[uq].ic, "pl-mt-ic");
+    if (k === "heal_own") return mtIcon("heal");
     if (k === "basic") { var w = S.gear && S.gear.weapon, it = w && D.items[w.id]; return ico(it && it.ic, "pl-mt-ic"); }
     var mi = D.meterIcons && D.meterIcons[k]; if (mi) return ico(mi, "pl-mt-ic");
     var id = k.replace(/^(burn|bleed|poison):/, ""), pm = /^pet:([^:]+)/.exec(id);
@@ -1242,8 +1255,8 @@
       body += '<p class="pl-row"><b>' + (r.estimate ? t("simEst") + " (" + o.minutes + " min)" : t("simAcctShort")) + ":</b> ~" + ga + " " + t("simAltarsAll") + " · ~" + ka + " " + t(a.path === "light" ? "simKarmaL" : "simKarma") +
         (a.path === "light" ? "" : " · ~" + a.marks + " " + t("simMarks")) + " · ~" + a.boons + " " + t("simBoons") + "</p>";
       if (r.left_out && r.left_out.length) {
-        var lo = { "class": [], skill: [], item: [], proc: [] };
-        r.left_out.forEach(function (z) { if (lo[z[0]]) lo[z[0]].push(z[0] === "class" ? (T["lo_" + z[1]] ? t("lo_" + z[1]) : z[1]) : z[0] === "item" ? (D.items[z[1]] ? L(D.items[z[1]].n) : z[1]) : mtSkill(z[1])); });
+        var lo = { "class": [], skill: [], item: [], proc: [], input: [], none: [] };
+        r.left_out.forEach(function (z) { if (lo[z[0]]) lo[z[0]].push(z[0] === "class" ? (T["lo_" + z[1]] ? t("lo_" + z[1]) : z[1]) : z[0] === "input" ? t(z[1] === "bank" ? "bank" : "bash_kills") : z[0] === "item" || z[0] === "none" ? (D.items[z[1]] ? L(D.items[z[1]].n) : z[1]) : mtSkill(z[1])); });
         body += '<div class="pl-note bad-note" id="pl-lo"><b>' + t("loHead") + "</b><br>" + t("loNote") + "<br>" + Object.keys(lo).filter(function (k) { return lo[k].length; })
           .map(function (k) { return "<b>" + t("lo_" + k) + ":</b> " + lo[k].map(esc).join(", "); }).join("<br>") + "</div>";
       }
