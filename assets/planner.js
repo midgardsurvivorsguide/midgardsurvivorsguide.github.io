@@ -1198,7 +1198,7 @@
   /* game_data.gd UNIQUE_TAGS: meter rows of the unique items */
   var UNIQ = { u_scythe: "crescent_scythe", u_moon: "moonlight_dagger", u_quake: "orcish_axe", u_bishop: "bishop_bible", u_flies: "beelzebub_wing", u_kraken: "huuma_kraken",
     u_maya: "maya_crown", u_queen: "queen_wings", u_owl: "storm_bow", u_overload: "juperos_railgun", u_excalibur: "sacred_excalibur", u_gift: "santa_hat",
-    u_clones: "clone_blade", u_tiger: "tiger_footskin", u_blood: "corrupt_spear", u_volcano: "ifrit_mask", u_shatter: "glacial_heart", u_bulwark: "imperial_guard", gungnir: "gungnir" };
+    u_clones: "clone_blade", u_tiger: "tiger_footskin", u_blood: "corrupt_spear", u_volcano: "ifrit_mask", u_shatter: "glacial_heart", u_bulwark: "imperial_guard", gungnir: "gungnir", lg_dance_step: "dancer_whip" };
   function mtName(k) {
     var sk = { heal: "Heal", heal_hit: "Heal", envenom: "Envenom", holy_light: "Holy Light" };
     if (k === "heal_hit") return t("mtAutoHit").replace("%s", sk[k]);
