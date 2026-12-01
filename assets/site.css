@@ -1127,8 +1127,9 @@ html.dark .card-acts .pl-primary { color: var(--on-red); }
   .pl-fit .pl-slot { min-height: 64px; padding: 4px 8px; }
   .pl-fit .pl-slot-t { flex: 1 1 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1px 6px; }
   .pl-fit .pl-slot-t small, .pl-fit .pl-slot-t b { flex: 1 0 100%; width: 100%; line-height: 1.25; }
-  .pl-fit .pl-slot-t em { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
-  .pl-fit .pl-slot-t .pl-cards { margin: 0; gap: 2px; }
+  .pl-fit .pl-slot-t em { flex: 1 1 0; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+  .pl-fit .pl-slot-t .pl-cards { margin: 0; gap: 2px; flex: none; flex-wrap: nowrap; }
+  .pl-fit.pl-t-cards .pl-slot-t .pl-cards { flex: 0 1 auto; flex-wrap: wrap; }
   .pl-fit .pl-t-gear .pl-cards .pl-mini, .pl-fit.pl-t-gear .pl-cards .pl-mini { width: 14px; height: 18px; }
   .pl-fit.pl-t-cards .pl-cards .pl-mini { width: 24px; height: 30px; }
   .pl-fit.pl-t-cards .pl-mitem > :not(.pl-ihead):not(.pl-cardh):not(.pl-cardslots) { display: none; }
@@ -1151,7 +1152,7 @@ html.dark .card-acts .pl-primary { color: var(--on-red); }
   .pl-fit .pl-counters span { padding: 4px 2px; font-size: 12px; }
   .pl-fit .pl-midcol, .pl-fit .pl-right, .pl-fit .pl-list, .pl-fit .pl-mbody, .pl-fit .pl-skscroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }
   .pl-fit .pl-sk3 .pl-lim { width: 78px; }
-  .pl-fit .pl-saved { font-size: 13px; }
+  .pl-fit .pl-saved { font-size: 13px; grid-template-columns: minmax(0, 1fr); }
   .pl-fit .pl-skscroll { flex: 1 1 auto; }
   .pl-fit .pl-skcol + .pl-skcol { border-left: 1px solid rgba(255,255,255,.18); padding-left: 14px; }
 }
