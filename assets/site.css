@@ -1039,3 +1039,60 @@ html.dark .card-acts .pl-primary { color: var(--on-red); }
 .fbhead small { color: var(--muted); font-size: 12px; }
 .fbcat-bug { background: var(--bad-bg); } .fbcat-idea { background: var(--ok-bg); }
 .fbmsg { font-size: 13px; align-self: center; }
+
+/* ---------- Build Lab: upgrade priority uses the whole screen, only its lists scroll (2026-12-01) ---------- */
+.pl-stage.pl-full { grid-template-columns: minmax(0, 1fr); padding-top: 14px; }
+.pl-full .pl-midcol, .pl-full .pl-right { display: none; }
+.pl-full .pl-left { background: rgba(20,18,16,.9); margin-bottom: 0; min-width: 0; }
+.pl-stage .pl-sk3 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(230px, .75fr) minmax(0, 1.1fr); gap: 14px; margin: 0; }
+.pl-skcol { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.pl-skcol > h3, .pl-skside h3 { margin-top: 0; }
+.pl-skside .pl-chips { grid-template-columns: minmax(0, 1fr); }
+.pl-skside .pills { margin: 8px 0 14px; }
+.pl-skcol .pl-note { margin: 0; }
+.pl-skscroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.pl-sk3 .pl-prio { width: 100%; border-collapse: collapse; }
+.pl-sk3 .pl-prio th { position: sticky; top: 0; z-index: 1; background: #1d1a17; text-align: left; padding: 6px; font-size: 10px; line-height: 1.3; }
+.pl-sk3 .pl-prio td { padding: 1px 6px; vertical-align: middle; border-top: 1px solid rgba(255,255,255,.15); }
+.pl-sk3 .pl-prio td:last-child { text-align: right; }
+.pl-sk3 .pl-move .btn { min-width: 26px; min-height: 24px; justify-content: center; box-shadow: none; }
+.pl-skhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.pl-skhead h3 { margin: 0; flex: 1 1 auto; }
+.pl-sk3 .pl-prio .pl-lim { padding: 2px 6px; }
+.pl-mlab { display: none; }
+.pl-skadd .pl-opt.has em { display: none; }
+.pl-seg { display: flex; gap: 6px; }
+.pl-seg .btn { flex: 1 1 0; justify-content: center; text-align: center; font-size: 11px; padding: 6px 4px; }
+.pl-upq { width: 100%; padding: 7px 10px; border-radius: 6px; font: 600 14px var(--font-body); }
+.pl-skadd .pl-opts { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.pl-skadd .pl-group:first-child { margin-top: 0; }
+.pl-opt[hidden], .pl-upgrp[hidden] { display: none; }
+@media (min-width: 1101px) {
+  .pl-full .pl-left { height: max(400px, calc(100vh - var(--sktop, 320px) - 28px)); }
+  .pl-full .pl-left > .pl-sk3 { height: 100%; }
+  .pl-full .pl-skscroll { flex: 1 1 auto; }
+  .pl-full .pl-skcol + .pl-skcol { border-left: 1px solid rgba(255,255,255,.18); padding-left: 14px; }
+}
+@media (max-width: 1100px) {
+  .pl-stage .pl-sk3 { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  .pl-skprio { grid-column: 1 / -1; }
+  .pl-skadd .pl-skscroll { max-height: 460px; }
+}
+@media (max-width: 760px) {
+  .pl-stage .pl-sk3 { grid-template-columns: minmax(0, 1fr); }
+  .pl-skprio { grid-column: auto; }
+  .pl-sk3 .pl-prio, .pl-sk3 .pl-prio tbody { display: block; }
+  .pl-sk3 .pl-prio thead { display: none; }
+  .pl-sk3 .pl-prio tr { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 6px; align-items: center; padding: 6px 4px; border-top: 1px solid rgba(255,255,255,.15); }
+  .pl-sk3 .pl-prio td { border: 0; padding: 0; background: none !important; }
+  .pl-sk3 .pl-prio td:nth-child(1) { grid-area: 1 / 1; }
+  .pl-sk3 .pl-prio td:nth-child(2) { grid-area: 1 / 2; }
+  .pl-sk3 .pl-prio td:nth-child(3) { grid-area: 2 / 2; }
+  .pl-sk3 .pl-prio td:nth-child(5) { grid-area: 1 / 3; }
+  .pl-sk3 .pl-prio td:nth-child(4) { grid-area: 2 / 3; display: flex; align-items: center; gap: 6px; }
+  .pl-sk3 .pl-prio .pl-lim { width: 92px; padding: 5px 6px; }
+  .pl-mlab { display: inline; font: 400 12px/1.2 var(--font-body); color: var(--muted); }
+  .pl-sk3 .pl-bad { background: var(--bad-bg); }
+  .pl-skadd { scroll-margin-top: calc(var(--header-h) + 12px); }
+  .pl-sk3 .pl-move .btn { min-width: 32px; min-height: 32px; }
+}

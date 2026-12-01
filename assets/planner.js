@@ -48,6 +48,10 @@
     favNote: ["Favourites show up twice as often.", "Favoritos aparecem duas vezes mais.", "Los favoritos aparecen el doble.", "最愛出現機率加倍。"],
     pickUp: ["Add to priority", "Adicionar à prioridade", "Agregar a la prioridad", "加入優先順序"],
     pickBan: ["Banish", "Banir", "Desterrar", "放逐"],
+    segPrio: ["Priority", "Prioridade", "Prioridad", "優先"],
+    prioEmpty: ["No upgrades yet. Pick them from the list.", "Nenhum upgrade ainda. Escolha na lista.", "Aún no hay mejoras. Elígelas en la lista.", "尚無強化，請從清單選擇。"],
+    upNone: ["Nothing found.", "Nada encontrado.", "Sin resultados.", "找不到結果。"],
+    upFull: ["No free slot in this list.", "Não há espaço livre nesta lista.", "No hay espacio libre en esta lista.", "此清單已無空位。"],
     pickFav: ["Favourite", "Favorito", "Favorito", "最愛"],
     banned: ["Banished", "Banido", "Desterrado", "已放逐"],
     up: ["Move up", "Subir", "Subir", "上移"], down: ["Move down", "Descer", "Bajar", "下移"],
@@ -712,13 +716,23 @@
       ' <span aria-hidden="true">' + (PUBOPEN ? "▴" : "▾") + '</span></button><div class="pl-simdd pl-pubdd"' + (PUBOPEN ? "" : " hidden") + '><div class="pl-imp" id="pl-pub-body"></div></div></div>';
     var simdd = '<div class="pl-simwrap"><button class="btn pl-primary pl-simbtn" type="button" data-simdd aria-expanded="' + SIMOPEN + '">' + t("sim") +
       ' <span aria-hidden="true">' + (SIMOPEN ? "▴" : "▾") + '</span></button><div class="pl-simdd"' + (SIMOPEN ? "" : " hidden") + '>' + sheetBox() + "</div></div>";
+    var keep = {}; root.querySelectorAll("[data-keep]").forEach(function (x) { keep[x.getAttribute("data-keep")] = x.scrollTop; });
     root.innerHTML = '<div class="pl-top"><div class="pl-tabs" role="tablist">' + tabs + "</div>" + acts + '<div class="pl-go">' + impdd + pubdd + simdd + "</div></div>" +
-      '<div class="pl-stage"><div class="gp pl-left">' + leftHtml() + '<div id="pl-edit"></div></div>' +
+      '<div class="pl-stage' + (TAB === "sk" ? " pl-full" : "") + '"><div class="gp pl-left">' + leftHtml() + '<div id="pl-edit"></div></div>' +
       '<div class="pl-midcol"><div class="gp pl-mid">' + midHtml() + '</div><div class="gp">' + savedHtml() + "</div></div>" +
       '<div class="gp pl-right">' + rightHtml() + "</div></div>";
     wire(); wireChar(); wireSimDd(); drawSheet();
     if (editSlot) drawEditor();
+    fitFull();
+    root.querySelectorAll("[data-keep]").forEach(function (x) { x.scrollTop = keep[x.getAttribute("data-keep")] || 0; });
   }
+  /* the full-width tab (upgrade priority) ends at the bottom of the window; only its lists scroll (user, 2026-12-01) */
+  function fitFull() {
+    var st = root.querySelector(".pl-stage.pl-full"); if (!st) return;
+    st.style.setProperty("--sktop", Math.ceil(st.getBoundingClientRect().top + window.scrollY) + "px");
+  }
+  window.addEventListener("resize", fitFull);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFull);
   function rightHtml() {
     var tot = buildTotals();
     var rows = Object.keys(D.labels).filter(function (k) { return tot.all[k] && Math.abs(tot.all[k]) > 1e-9; })
@@ -761,21 +775,68 @@
       var x = upInfo(p.id), bad = (S.banish || []).indexOf(p.id) >= 0;
       return '<tr' + (bad ? ' class="pl-bad"' : "") + '><td class="n">' + (i + 1) + "</td><td>" + upIcon(p.id) + " <b>" + esc(x.n) + "</b>" + (bad ? ' <small class="muted">(' + t("banned") + ")</small>" : "") + "</td>" +
         '<td><input class="pl-lim" type="number" min="0" max="999" placeholder="' + esc(t("noLimit")) + '" value="' + (p.lim || "") + '" data-lim="' + i + '"></td>' +
-        '<td class="n"><input type="checkbox" data-ban="' + i + '"' + (p.ban ? " checked" : "") + (p.lim ? "" : " disabled") + "></td>" +
+        '<td class="n"><input type="checkbox" data-ban="' + i + '"' + (p.ban ? " checked" : "") + (p.lim ? "" : " disabled") + ' aria-label="' + esc(t("banLimit")) + '"><small class="pl-mlab">' + t("banLimit") + "</small></td>" +
         '<td class="pl-move"><button type="button" class="btn" data-mv="' + i + ':-1" aria-label="' + t("up") + '"' + (i ? "" : " disabled") + '>▲</button><button type="button" class="btn" data-mv="' + i + ':1" aria-label="' + t("down") + '"' + (i < prio.length - 1 ? "" : " disabled") + '>▼</button><button type="button" class="btn" data-rm="' + i + '" aria-label="' + t("del") + '">×</button></td></tr>';
     }).join("");
-    var left = prio.length < pool.length ? '<button class="pl-chip pl-add" type="button" data-add="prio">+ ' + t("pickUp") + "</button>" : "";
     var bans = (S.banish || []).filter(function (k) { return pool.indexOf(k) >= 0; }).map(function (k) { var x = upInfo(k); return '<button class="pill x pl-banpill" type="button" data-unban="' + k + '">' + esc(x.n) + "</button>"; }).join("");
     var hv = ""; for (var i = 0; i <= D.rules.holyMax; i++) hv += '<option value="' + i + '"' + (i === (S.holy || 0) ? " selected" : "") + ">" + i + "</option>";
     var favs = (S.favs || []).map(function (k) { var x = upInfo(k); return chip("fav", k, x.ic, x.n, ""); }).join("");
-    if ((S.favs || []).length < D.rules.favMax) favs += addBtn("fav");
-    return '<section class="pl-box" data-box="sk"><h2>' + t("sk") + '</h2><div class="two prio pl-sk"><div>' +
-      "<h3>" + t("prio") + '</h3><label class="pl-chk"><input type="checkbox" data-act="fill"' + (S.fill ? " checked" : "") + "> " + t("fill") + "</label>" +
-      '<div class="tw"><table class="pl-prio"><thead><tr><th>#</th><th>' + t("upgrade") + "</th><th>" + t("limit") + "</th><th>" + t("banLimit") + "</th><th></th></tr></thead><tbody>" + rows + "</tbody></table></div>" + left +
-      '<p class="pl-note muted">' + t("prioNote") + "</p></div><div>" +
+    if ((S.favs || []).length < D.rules.favMax) favs += '<button class="pl-chip pl-add" type="button" data-upgo="fav">+ ' + t("add") + "</button>";
+    /* three columns, no folding: priority | banish + favourites | the list of upgrades, always open */
+    return '<section class="pl-box pl-sk3"><div class="pl-skcol pl-skprio">' +
+      '<div class="pl-skhead"><h3>' + t("prio") + ' <b class="pl-cap">' + prio.length + '</b></h3><label class="pl-chk"><input type="checkbox" data-act="fill"' + (S.fill ? " checked" : "") + "> " + t("fill") + "</label></div>" +
+      '<div class="pl-skscroll" data-keep="prio">' + (rows ? '<table class="pl-prio"><thead><tr><th>#</th><th>' + t("upgrade") + "</th><th>" + t("limit") + "</th><th>" + t("banLimit") + '</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="muted">' + t("prioEmpty") + "</p>") + "</div>" +
+      '<p class="pl-note muted">' + t("prioNote") + '</p></div><div class="pl-skcol pl-skside"><div class="pl-skscroll" data-keep="side">' +
       "<h3>" + t("banish") + ' <b class="pl-cap">' + (S.banish || []).length + "/" + (S.holy || 0) + '</b></h3><label class="pl-chef">' + t("holy") + ' <select data-act="holy">' + hv + "</select></label>" +
-      '<div class="pills">' + bans + ((S.banish || []).length < (S.holy || 0) ? '<button class="pill pl-add-pill" type="button" data-add="ban">+ ' + t("pickBan") + "</button>" : "") + "</div>" +
-      "<h3>" + t("favs") + ' <b class="pl-cap">' + (S.favs || []).length + "/" + D.rules.favMax + '</b></h3><div class="pl-chips">' + favs + '</div><p class="pl-note muted">' + t("favNote") + "</p></div></div></section>";
+      '<div class="pills">' + bans + ((S.banish || []).length < (S.holy || 0) ? '<button class="pill pl-add-pill" type="button" data-upgo="ban">+ ' + t("pickBan") + "</button>" : "") + "</div>" +
+      "<h3>" + t("favs") + ' <b class="pl-cap">' + (S.favs || []).length + "/" + D.rules.favMax + '</b></h3><div class="pl-chips">' + favs + '</div><p class="pl-note muted">' + t("favNote") + "</p></div></div>" +
+      upPickHtml(pool) + "</section>";
+  }
+  var UPKIND = "prio", UPQ = "";
+  function upPickHtml(pool) {
+    var kind = UPKIND, nBan = (S.banish || []).length, nFav = (S.favs || []).length;
+    var taken = kind === "prio" ? S.prio.map(function (p) { return p.id; }) : kind === "ban" ? S.banish : S.favs;
+    var full = kind === "ban" ? nBan >= (S.holy || 0) : kind === "fav" ? nFav >= D.rules.favMax : false;
+    var seg = [["prio", t("segPrio")], ["ban", t("pickBan") + " " + nBan + "/" + (S.holy || 0)], ["fav", t("pickFav") + " " + nFav + "/" + D.rules.favMax]].map(function (x) {
+      return '<button class="btn" type="button" data-upkind="' + x[0] + '" aria-pressed="' + (kind === x[0]) + '">' + esc(x[1]) + "</button>"; }).join("");
+    var row = function (id) {
+      var x = upInfo(id), has = taken.indexOf(id) >= 0, off = full || has || (kind === "fav" && S.banish.indexOf(id) >= 0) || (kind === "ban" && S.favs.indexOf(id) >= 0);
+      return '<button type="button" class="pl-opt' + (off ? " blocked" : "") + (has ? " has" : "") + '" data-upadd="' + id + '"' + (off ? ' aria-disabled="true"' : "") + ">" + (x.ic ? ico(x.ic) : '<span class="pl-ic pl-stat">' + esc(x.n) + "</span>") +
+        "<span><b>" + esc(x.n) + "</b>" + (has ? "<small>" + t("taken") + "</small>" : "") + (x.d ? "<em>" + esc(L(x.d)) + "</em>" : "") + "</span></button>";
+    };
+    var groups = [["active", pool.filter(function (k) { return upInfo(k).kind === "active"; })], ["passive", pool.filter(function (k) { return upInfo(k).kind === "passive"; })], ["stat", STATS]];
+    return '<div class="pl-skcol pl-skadd"><h3>' + t("add") + '</h3><div class="pl-seg">' + seg + '</div><input class="pl-upq" type="search" placeholder="' + esc(t("search")) + '" aria-label="' + esc(t("search")) + '" value="' + esc(UPQ) + '">' +
+      (full ? '<p class="pl-note muted">' + t("upFull") + "</p>" : "") +
+      '<div class="pl-skscroll" data-keep="add">' + groups.map(function (g) { return g[1].length ? '<div class="pl-upgrp"><h3 class="pl-group">' + t(g[0]) + '</h3><div class="pl-opts">' + g[1].map(row).join("") + "</div></div>" : ""; }).join("") +
+      '<p class="muted pl-upnone" hidden>' + t("upNone") + "</p></div></div>";
+  }
+  function upFilter() {
+    var q = UPQ.trim().toLowerCase(), any = false;
+    root.querySelectorAll(".pl-upgrp").forEach(function (g) {
+      var n = 0;
+      g.querySelectorAll(".pl-opt").forEach(function (o) { o.hidden = !!q && o.textContent.toLowerCase().indexOf(q) < 0; if (!o.hidden) n++; });
+      g.hidden = !n; if (n) any = true;
+    });
+    var none = root.querySelector(".pl-upnone"); if (none) none.hidden = any;
+  }
+  function wireUp() {
+    var inp = root.querySelector(".pl-upq"); if (!inp) return;
+    inp.oninput = function () { UPQ = inp.value; upFilter(); };
+    upFilter();
+    root.querySelectorAll("[data-upkind]").forEach(function (b) { b.onclick = function () { UPKIND = b.getAttribute("data-upkind"); render(); }; });
+    root.querySelectorAll("[data-upgo]").forEach(function (b) { b.onclick = function () {
+      UPKIND = b.getAttribute("data-upgo"); render();
+      var el = root.querySelector(".pl-skadd"), r = el.getBoundingClientRect();
+      if (r.top > window.innerHeight * 0.7) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }; });
+    root.querySelectorAll("[data-upadd]").forEach(function (b) { b.onclick = function () {
+      if (b.classList.contains("blocked")) return;
+      var id = b.getAttribute("data-upadd");
+      if (UPKIND === "prio") S.prio.push({ id: id, lim: 0, ban: false });
+      else if (UPKIND === "ban") S.banish.push(id);
+      else S.favs.push(id);
+      persist(); render();
+    }; });
   }
   function ppdHtml() {
     var mp = D.rules.maxPacts, chef = S.chef || 1;
@@ -1347,7 +1408,7 @@
     });
   }
   function wire() {
-    wireFold();
+    wireFold(); wireUp();
     root.querySelectorAll(".pl-slot").forEach(function (b) { b.onclick = function () { openEditor(b.getAttribute("data-slot")); }; });
     var q = function (sel) { return root.querySelector(sel); };
     root.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { TAB = b.getAttribute("data-tab"); editSlot = null; render(); }; });
@@ -1449,32 +1510,7 @@
     if (g) wireItem(slot, g); else wireList(slot);
   }
 
-  function drawUpPick(kind) {
-    var pool = upPool(), title = t(kind === "prio" ? "pickUp" : kind === "ban" ? "pickBan" : "pickFav");
-    var taken = kind === "prio" ? S.prio.map(function (p) { return p.id; }) : kind === "ban" ? S.banish : S.favs;
-    var row = function (id) {
-      var x = upInfo(id), off = taken.indexOf(id) >= 0 || (kind === "fav" && S.banish.indexOf(id) >= 0) || (kind === "ban" && S.favs.indexOf(id) >= 0);
-      return '<button type="button" class="pl-opt' + (off ? " blocked" : "") + '" data-k="' + id + '">' + (x.ic ? ico(x.ic) : '<span class="pl-ic pl-stat">' + esc(x.n) + "</span>") +
-        "<span><b>" + esc(x.n) + "</b><small>" + t(x.kind === "stat" ? "stat" : x.kind) + (off ? " · " + t("taken") : "") + "</small>" + (x.d ? "<em>" + esc(L(x.d)) + "</em>" : "") + "</span></button>";
-    };
-    var groups = [["active", pool.filter(function (k) { return upInfo(k).kind === "active"; })], ["passive", pool.filter(function (k) { return upInfo(k).kind === "passive"; })], ["stat", STATS]];
-    var list = groups.map(function (g) { return g[1].length ? '<h3 class="pl-group">' + t(g[0]) + "</h3>" + g[1].map(row).join("") : ""; }).join("");
-    modal.innerHTML = '<div class="pl-mbox"><div class="pl-mhead"><h2>' + esc(title) + '</h2><button class="btn icon" type="button" data-x aria-label="' + t("done") + '">×</button></div><div class="pl-mbody"><div class="pl-opts">' + list + "</div></div></div>";
-    modal.querySelector("[data-x]").onclick = closeEditor;
-    modal.querySelectorAll(".pl-opt").forEach(function (b) {
-      b.onclick = function () {
-        if (b.classList.contains("blocked")) return;
-        var id = b.getAttribute("data-k");
-        if (kind === "prio") S.prio.push({ id: id, lim: 0, ban: false });
-        else if (kind === "ban" && S.banish.length < S.holy) S.banish.push(id);
-        else if (kind === "fav" && S.favs.length < D.rules.favMax) S.favs.push(id);
-        persist();
-        if (kind === "prio") render(); else closeEditor();
-      };
-    });
-  }
   function drawPick(kind) {
-    if (kind === "prio" || kind === "ban" || kind === "fav") return drawUpPick(kind);
     var src = kind === "pact" ? D.pacts : kind === "dish" ? D.dishes : kind === "album" ? D.cards : kind === "plag" ? D.plag : D.pets;
     var chosen = kind === "pact" ? S.pacts : kind === "dish" ? S.dishes : kind === "album" ? S.album : kind === "plag" ? S.plag : (S.pet ? [S.pet] : []);
     var title = t(kind === "pact" ? "pickPact" : kind === "dish" ? "pickDish" : kind === "album" ? "pickCard" : kind === "plag" ? "pickPlag" : "pickPet");
