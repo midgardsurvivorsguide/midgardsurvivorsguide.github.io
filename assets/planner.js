@@ -712,7 +712,7 @@
       ' <span aria-hidden="true">' + (PUBOPEN ? "▴" : "▾") + '</span></button><div class="pl-simdd pl-pubdd"' + (PUBOPEN ? "" : " hidden") + '><div class="pl-imp" id="pl-pub-body"></div></div></div>';
     var simdd = '<div class="pl-simwrap"><button class="btn pl-primary pl-simbtn" type="button" data-simdd aria-expanded="' + SIMOPEN + '">' + t("sim") +
       ' <span aria-hidden="true">' + (SIMOPEN ? "▴" : "▾") + '</span></button><div class="pl-simdd"' + (SIMOPEN ? "" : " hidden") + '>' + sheetBox() + "</div></div>";
-    root.innerHTML = '<div class="pl-top"><div class="pl-tabs" role="tablist">' + tabs + "</div>" + acts + impdd + pubdd + simdd + "</div>" +
+    root.innerHTML = '<div class="pl-top"><div class="pl-tabs" role="tablist">' + tabs + "</div>" + acts + '<div class="pl-go">' + impdd + pubdd + simdd + "</div></div>" +
       '<div class="pl-stage"><div class="gp pl-left">' + leftHtml() + '<div id="pl-edit"></div></div>' +
       '<div class="pl-midcol"><div class="gp pl-mid">' + midHtml() + '</div><div class="gp">' + savedHtml() + "</div></div>" +
       '<div class="gp pl-right">' + rightHtml() + "</div></div>";

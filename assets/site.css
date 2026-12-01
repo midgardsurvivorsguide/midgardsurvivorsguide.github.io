@@ -941,9 +941,15 @@ html.dark .card-acts .pl-primary { color: var(--on-red); }
 
 /* planner: Simulate DPS dropdown in the top bar */
 .pl-top { position: relative; }
-.pl-impwrap { margin-left: auto; padding-bottom: 8px; align-self: flex-end; }
-.pl-pubwrap { padding-bottom: 8px; align-self: flex-end; }
-.pl-simwrap { padding-bottom: 8px; align-self: flex-end; }
+/* top bar: tabs and tools on the left; on the right Import and Publish, with a big Simulate DPS under them, in every language */
+.pl-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.pl-tabs { min-width: 0; }
+.pl-acts { grid-column: 1; }
+.pl-go { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: auto auto; gap: 8px; padding-bottom: 8px; }
+.pl-go > div > .btn { width: 100%; justify-content: center; text-align: center; }
+.pl-go .pl-simwrap { grid-column: 1 / -1; }
+.pl-go .pl-simbtn { font-size: 15px; padding: 10px 16px; }
+@media (max-width: 1080px) { .pl-top { grid-template-columns: minmax(0, 1fr); } .pl-go { grid-column: 1; grid-row: auto; grid-template-columns: 1fr 1fr; } }
 .pl-simbtn { background: var(--red); border-color: var(--red); color: var(--on-red); font-size: 12px; padding: 5px 12px; }
 .pl-simdd { position: absolute; right: 10px; top: calc(100% + 6px); z-index: 60; width: min(440px, calc(100vw - 32px)); max-height: min(78vh, 760px); overflow: auto;
   background: rgba(20,18,16,.96); border: 1px solid rgba(255,255,255,.35); border-radius: var(--radius); padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.6); backdrop-filter: blur(4px); }
