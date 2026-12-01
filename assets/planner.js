@@ -890,7 +890,7 @@
   }
 
   var PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
-  var PY = null, PYLOAD = null, PYERR = null, CALCV = "";
+  var PY = null, PYLOAD = null, PYERR = null, CALCV = "", SIMASK = false;      // SIMASK: the player pressed Simulate (before that the engine only loads)
   function loadEngine() {
     if (PYLOAD) return PYLOAD;
     PYLOAD = new Promise(function (res, rej) { var s = document.createElement("script"); s.src = PYODIDE + "pyodide.js"; s.onload = res; s.onerror = function () { rej(new Error("pyodide.js")); }; document.head.appendChild(s); })
@@ -903,7 +903,7 @@
           CALCV = b.version; PY = py;
         });
       });
-    PYLOAD.catch(function (e) { PYERR = String(e && e.message || e); PYLOAD = null; drawSheet(); });
+    PYLOAD.catch(function (e) { PYERR = SIMASK ? String(e && e.message || e) : null; PYLOAD = null; SIMASK = false; drawSim(); });
     return PYLOAD;
   }
   function engineState() {
@@ -1318,7 +1318,7 @@
       '<label class="pl-chk"><input type="checkbox" data-sim="acct"' + (S.sim && S.sim.acct ? " checked" : "") + "> " + t("simAcct") + "</label></div>";
     var body = "";
     if (PYERR) body += '<p class="pl-note bad-note">' + t("sheetErr") + esc(PYERR) + "</p>";
-    if (!PY) body += PYLOAD ? '<p class="muted">' + t("sheetLoad") + "</p>" : '<button class="btn pl-wide pl-primary" type="button" data-act="sim">' + t("simGo") + "</button>";
+    if (!PY || !SIMASK || !SIMRES) body += '<button class="btn pl-wide pl-primary" type="button" data-act="sim"' + (SIMASK ? ' disabled aria-busy="true"' : "") + ">" + t("simGo") + (SIMASK ? "…" : "") + "</button>";
     else if (SIMRES && !SIMRES.ok) body += '<p class="pl-note bad-note">' + t("sheetErr") + esc(SIMRES.error) + "</p>";
     else if (SIMRES) {
       var r = SIMRES, row = function (k, v) { return "<tr><td>" + k + '</td><td class="n">' + v + "</td></tr>"; };
@@ -1345,17 +1345,20 @@
       inp.onchange = function () {
         S.sim = S.sim || {}; var k = inp.getAttribute("data-sim");
         S.sim[k] = inp.type === "checkbox" ? inp.checked : (k === "minutes" ? Math.max(1, Math.min(40, +inp.value || 40)) : inp.value);
-        persist(); if (PY) runSim(); drawSim();
+        persist(); if (PY && SIMASK) runSim(); drawSim();
       };
     });
-    var b = el.querySelector('[data-act="sim"]'); if (b) b.onclick = function () { PYERR = null; loadEngine().then(function () { runSim(); drawSim(); }); drawSim(); };
+    var b = el.querySelector('[data-act="sim"]'); if (b) b.onclick = function () {
+      PYERR = null; SIMASK = true; drawSim();
+      loadEngine().then(function () { setTimeout(function () { runSim(); drawSim(); }, 30); }, function () {});      // the pause lets the pressed button paint
+    };
     if (SIMRES && SIMRES.timeline && document.getElementById("pl-mt")) {
       mtWire(); MT.shown = -1;
       if (SIMRES !== MT.res) { MT.res = SIMRES; MT.tau = 0; MT.play = false; if (SIMRES.boss_hp) { mtFrame(); mtButtons(); } else mtStart(); }
       else { mtFrame(); if (MT.play) mtStart(); else mtButtons(); }
     }
   }
-  function drawSheet() { if (PY) runSim(); drawSim(); return; }
+  function drawSheet() { if (PY && SIMASK) runSim(); drawSim(); return; }
   function drawSheetOld() {
     var el = document.getElementById("pl-sheet-body"); if (!el) return;
     if (!PY) {
@@ -1932,6 +1935,9 @@
         S = clean(o); persist();
       } else S = cur;
       render();
+      /* the damage engine (~10 MB the first time, then cached) loads as soon as the Lab is on screen, so Simulate does not wait for it */
+      var net = navigator.connection || {};
+      if (!net.saveData && location.search.indexOf("test=") < 0) setTimeout(function () { loadEngine().catch(function () {}); }, 300);
     });
   }).catch(function () { root.innerHTML = '<p class="muted">Could not load the planner data.</p>'; });
 })();
