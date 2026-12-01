@@ -158,6 +158,7 @@
     bank: ["Zeny in the bank (Golden Axe, Mammonite EX)", "Zeny no banco (Golden Axe, Mammonite EX)", "Zeny en el banco (Golden Axe, Mammonite EX)", "銀行 Zeny（Golden Axe、Mammonite EX）"],
     bash_kills: ["Mysteltainn kills in the run (Bash)", "Mortes da Mysteltainn na run (Bash)", "Muertes de Mysteltainn en la partida (Bash)", "本局 Mysteltainn 擊殺數（Bash）"],
     lo_input: ["Fill in (Character)", "Preencha (Personagem)", "Rellena (Personaje)", "請填寫（角色）"],
+    lo_move: ["Counted with you always moving (a step each second is enough)", "Contado com você sempre em movimento (um passo por segundo basta)", "Contado contigo siempre en movimiento (basta un paso por segundo)", "以持續移動計算（每秒移動一步即可）"],
     lo_none: ["No effect on the Emperium (rule of the game)", "Sem efeito no Emperium (regra do jogo)", "Sin efecto en el Emperium (regla del juego)", "對 Emperium 無效（遊戲規則）"],
     stew: ["Extra HP from Immortal Stew", "HP extra do Immortal Stew", "HP extra de Immortal Stew", "Immortal Stew 額外 HP"],
     sheet: ["Character sheet", "Ficha do personagem", "Ficha del personaje", "角色數據"],
@@ -395,6 +396,14 @@
 
   /* ---------------- totals (Equipment.item_mods in the game) ---------------- */
   function add(o, k, v) { o[k] = (o[k] || 0) + v; }
+  /* left-hand weapon: OFFHAND_SHARE + Left Hand Mastery (it grows above its cap like any passive); offhand_full items count whole */
+  function offhandShare(id) {
+    var lh = D.rules.leftHand, lv = +((S.skl || {}).left_hand_mastery) || 0;
+    if (D.rules.offhandFull.indexOf(id) >= 0) return 1;
+    if (!lv) return D.rules.offhandShare;
+    var over = Math.max(0, lv - lh.max), steps = Math.min(over, lh.full) + Math.max(0, Math.min(over, lh.half) - lh.full) * 0.5 + Math.max(0, over - lh.half) * 0.25;
+    return D.rules.offhandShare + (lh.base + lh.per * (Math.min(lv, lh.max) - 1)) * (1 + lh.step * steps);
+  }
   function itemTotals(slot, g) {
     var it = D.items[g.id], r = refinable(it) ? (g.refine || 0) : 0, m = {}, fx = {};
     var mult = D.itemTiers[Math.max(0, Math.min(3, natSlots(g)))], grow = it.rg ? 1 + D.rules.refineStep * r : 1;
@@ -425,7 +434,7 @@
       var tr = D.traits[g.trait];
       if (tr) for (k in tr.fx) add(fx, k, tr.fx[k][traitTier(g) - 1]);
     }
-    if (slot === "shield" && it.s === "weapon") for (k in m) m[k] *= D.rules.offhandShare;
+    if (slot === "shield" && it.s === "weapon") for (k in m) m[k] *= offhandShare(g.id);
     return { m: m, fx: fx };
   }
   function wingFx(r) {
@@ -1323,10 +1332,11 @@
       body += '<p class="pl-row"><b>' + (r.estimate ? t("simEst") + " (" + o.minutes + " min)" : t("simAcctShort")) + ":</b> ~" + ga + " " + t("simAltarsAll") + " · ~" + ka + " " + t(a.path === "light" ? "simKarmaL" : "simKarma") +
         (a.path === "light" ? "" : " · ~" + a.marks + " " + t("simMarks")) + " · ~" + a.boons + " " + t("simBoons") + "</p>";
       if (r.left_out && r.left_out.length) {
-        var lo = { "class": [], skill: [], item: [], proc: [], input: [], none: [] };
+        var lo = { "class": [], skill: [], item: [], proc: [], input: [], none: [] }, moving = r.left_out.filter(function (z) { return z[0] === "move"; });
         r.left_out.forEach(function (z) { if (lo[z[0]]) lo[z[0]].push(z[0] === "class" ? (T["lo_" + z[1]] ? t("lo_" + z[1]) : z[1]) : z[0] === "input" ? t(z[1] === "bank" ? "bank" : "bash_kills") : z[0] === "item" || z[0] === "none" ? (D.items[z[1]] ? L(D.items[z[1]].n) : z[1]) : mtSkill(z[1])); });
-        body += '<div class="pl-note bad-note" id="pl-lo"><b>' + t("loHead") + "</b><br>" + t("loNote") + "<br>" + Object.keys(lo).filter(function (k) { return lo[k].length; })
+        if (moving.length < r.left_out.length) body += '<div class="pl-note bad-note" id="pl-lo"><b>' + t("loHead") + "</b><br>" + t("loNote") + "<br>" + Object.keys(lo).filter(function (k) { return lo[k].length; })
           .map(function (k) { return "<b>" + t("lo_" + k) + ":</b> " + lo[k].map(esc).join(", "); }).join("<br>") + "</div>";
+        if (moving.length) body += '<p class="pl-note muted" id="pl-move"><b>' + t("lo_move") + ":</b> " + moving.map(function (z) { return esc(D.items[z[1]] ? L(D.items[z[1]].n) : z[1]); }).join(", ") + "</p>";
       }
       body += '<p class="pl-note muted">' + (r.estimate ? t("simNote") + " " : "") + t("simUnsup") + ' <span class="muted">engine ' + esc(r.version || CALCV) + "</span></p>";
     }
