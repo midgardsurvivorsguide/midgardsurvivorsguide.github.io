@@ -867,8 +867,9 @@ html.dark .card-acts .pl-primary { color: var(--on-red); }
 .gp-emp { display: grid; gap: 2px; text-align: center; background: var(--panel-2); border: 2px solid var(--border); border-radius: var(--radius); padding: 8px; }
 .gp-emp b { font: 400 24px/1.3 var(--font-pixel); color: var(--gold); }
 .gp-emp small { font-size: 11.5px; color: var(--muted); }
-.gp-acts { display: grid; gap: 6px; }
-.gp-acts .btn { width: 100%; justify-content: center; white-space: normal; text-align: center; text-decoration: none; }
+.gp-acts { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
+.gp-acts .btn { width: 100%; justify-content: center; white-space: normal; text-align: center; text-decoration: none; flex-wrap: wrap; min-width: 0; }
+.gp-acts .pl-open small { flex-basis: 100%; overflow-wrap: anywhere; }
 .gp-acts .pl-open { background: var(--red); color: var(--on-red); }
 .gp-lbl { display: block; font: 400 11px var(--font-ui); text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 4px; }
 .gp-others { display: grid; gap: 6px; }
@@ -879,7 +880,7 @@ html.dark .card-acts .pl-primary { color: var(--on-red); }
   .lang.on > .gpanel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 60; margin: 0; }
   .gpanel .gp-in { border-radius: 0; border-width: 3px 0 0; padding: 8px 12px; grid-template-columns: minmax(0, 1fr); box-shadow: 0 -4px 12px rgba(0,0,0,.25); }
   .gpanel .gp-head, .gpanel .gp-emp, .gpanel .gp-others { display: none; }
-  .gp-acts { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .gp-acts { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); }
   .gp-acts .btn { font-size: 11px; padding: 7px 6px; }
   body:has(.gpanel) .site-footer { padding-bottom: 70px; }
   .lang > .hero { background-position: 0 0, 72% 30%, 0 0; }
@@ -892,8 +893,8 @@ html.dark .card-acts .pl-primary { color: var(--on-red); }
 }
 @media (max-width: 960px) {
   .gp-acts .plic { display: none; }
-  .gp-acts .btn { flex-direction: column; gap: 2px; }
-  .gp-acts .btn small { display: block; font-size: 10px; opacity: .85; }
+  .gp-acts .btn { flex-direction: column; flex-wrap: nowrap; gap: 2px; }
+  .gp-acts .btn small { display: block; flex-basis: auto; font-size: 10px; opacity: .85; }
 }
 @media (max-width: 420px) { .lvtab { font-size: 9px; letter-spacing: 0; padding: 7px 3px; overflow-wrap: anywhere; } }
 
