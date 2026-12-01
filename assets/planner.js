@@ -525,7 +525,7 @@
     var skl = {}; for (var k in o.skl || {}) if (upInfo(k) && STATS.indexOf(k) < 0) { var v = num(o.skl[k], 0, 9999); if (v) skl[k] = v; }
     var a = o.acct || {}, gods = {}; GODS.forEach(function (gd) { var n = num((a.gods || {})[gd], 0, 99); if (n) gods[gd] = n; });
     return { lv: num(o.lv === undefined ? 100 : o.lv, 1, 9999), base: st(o.base), run: st(o.run), skl: skl,
-      acct: { marks: num(a.marks, 0, 999), boons: num(a.boons, 0, 99), gods: gods, upFull: a.upFull === undefined ? true : !!a.upFull, stew: num(a.stew, 0, 9999999),
+      acct: { marks: num(a.marks, 0, 999), boons: num(a.boons, 0, 99), gods: gods, upFull: a.upFull === undefined ? true : !!a.upFull, stew: num(a.stew, 0, 9999999), hp: num(a.hp, 0, 9e14),
         ups: (function () { var u = {}; for (var k in a.ups || {}) { var v = num(a.ups[k], 0, 999); if (v && /^[a-z_]+$/.test(k)) u[k] = v; } return u; })() } };
   }
   /* undo: every persist() pushes the state that was there before (up to 60 steps) */
@@ -965,6 +965,9 @@
       if (x) for (var gid in godNames) if (godNames[gid] && new RegExp("\\b" + godNames[gid] + "\\b", "i").test(title)) { o.acct.gods[gid] = (o.acct.gods[gid] || 0) + (+x[1]); break; }
     });
     o.acct.upFull = true;
+    /* max HP of the game's sheet (its first row, "111K" / "83555"): the engine turns what it cannot know (Immortal Stew) into flat HP */
+    var hpm = String(((doc.sheet || [])[0] || [])[1] || "").match(/^([0-9]+(?:[.,][0-9]+)?)\s*([KMBTQ]?)$/i);
+    if (hpm) o.acct.hp = Math.round(parseFloat(hpm[1].replace(",", ".")) * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12, Q: 1e15 }[hpm[2].toUpperCase()] || 1));
     o.sim = { target: "emperium", path: run.route === "light" ? "light" : "dark", minutes: 40, acct: true };
     var gods = 0; for (var k in o.acct.gods) gods += o.acct.gods[k];
     ok.push(t("impCount").replace("%g", Object.keys(o.gear).length).replace("%s", Object.keys(o.skl).length).replace("%p", o.pacts.length)
@@ -1102,6 +1105,11 @@
   function runSim() {
     if (!PY) return;
     try { SIMRES = JSON.parse(PY.globals.get("web").simulate(JSON.stringify(engineState()), JSON.stringify(simOpts()))); } catch (e) { SIMRES = { ok: false, error: String(e) }; }
+    if (S.acct && S.acct.hp && SIMRES.ok) {                       // keep it as plain extra HP, so later edits to the build still change the total
+      var same_ = S.gameSig && S.gameSig === pubSig(S);
+      if (SIMRES.stew) S.acct.stew = SIMRES.stew;
+      S.acct.hp = 0; if (same_) S.gameSig = pubSig(S); persist();
+    }
   }
   function elName(e) { return D.elements && D.elements[e] ? L(D.elements[e]) : (e || ""); }
   // ---- live DPS meter: plays back the engine timeline like the game's damage_meter.gd (DPS mode)
