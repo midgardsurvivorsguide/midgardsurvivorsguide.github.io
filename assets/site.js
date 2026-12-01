@@ -16,6 +16,20 @@
   }
   window.toggleTheme = function () { var d = root.classList.toggle("dark"); store("theme", d ? "dark" : "light"); paintTheme(); };
 
+  /* site font: clean (default) or pixel = html.fpx; the Build Lab refits its full-screen layout on resize */
+  function paintFont() {
+    var f = root.classList.contains("fpx") ? "pixel" : "clean";
+    document.querySelectorAll(".set-font").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-font") === f ? "true" : "false"); });
+  }
+  document.querySelectorAll(".set-font").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var f = b.getAttribute("data-font"); root.classList.toggle("fpx", f === "pixel"); store("font", f); paintFont();
+      var refit = function () { window.dispatchEvent(new Event("resize")); };
+      refit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    });
+  });
+  paintFont();
+
   /* language (only on pages with .lang blocks) */
   /* language: site-wide (UI strings via html[data-ui]) + guide bodies (.lang blocks) */
   var blocks = document.querySelectorAll(".lang");
