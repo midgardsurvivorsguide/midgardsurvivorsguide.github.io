@@ -1018,6 +1018,16 @@
     o.favs = (a.favs || []).map(function (x) { return impIcon(x && x.icon); }).filter(known);
     o.fill = a.fill === undefined ? true : !!a.fill;
   }
+  /* card of an export socket: by icon; 8 cards have no icon file in the game (build_card.gd::_file_icon gives ""), e.g. Salamander, Golem, Lord of Death:
+     then by the English name, then by the description in any language (only when one card matches) */
+  function impCard(cd) {
+    var cid = impIcon(cd && cd.icon); if (D.cards[cid]) return cid;
+    var nm = String((cd && cd.title) || "").trim().toLowerCase(), ds = String((cd && cd.desc) || "").trim(), ks = Object.keys(D.cards);
+    var byName = ks.filter(function (k) { return String(D.cards[k].n).toLowerCase() === nm; });
+    if (byName.length === 1) return byName[0];
+    var byDesc = ds ? ks.filter(function (k) { var d = D.cards[k].d || {}; return Object.keys(d).some(function (l) { return String(d[l]).trim() === ds; }); }) : [];
+    return byDesc.length === 1 ? byDesc[0] : null;
+  }
   function impBuild(doc) {
     var h = doc.hero || {}, run = doc.run || {}, lg = (doc.lang || "en").slice(0, 2), ok = [], miss = [];
     var c = D.classes.filter(function (x) { return x.id === h.job; })[0] || D.classes.filter(function (x) { return x.id === h.class; })[0];
@@ -1033,7 +1043,7 @@
       var it = D.items[id], lines = impLines(g), item = { id: id, cards: [], refine: +g.refine || 0, grade: 0, trait: null, pot: [], extra: 0, slots: 0 };
       item.slots = natSlots(item);
       item.extra = Math.max(0, Math.min(extraCap(it), (+g.sockets || 0) - item.slots));
-      (g.cards || []).forEach(function (cd) { var cid = impIcon(cd.icon); if (D.cards[cid]) item.cards.push(cid); else miss.push(g.slot + ": " + (cd.title || cid)); });
+      (g.cards || []).forEach(function (cd) { var cid = impCard(cd); if (cid) item.cards.push(cid); else miss.push(g.slot + ": " + (cd.title || impIcon(cd.icon))); });
       item.grade = Math.max(0, impGrade(lines));
       item.trait = impTrait(lines);
       item.pot = impPot(lines, lg, miss, title);
