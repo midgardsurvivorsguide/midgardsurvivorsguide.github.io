@@ -1002,6 +1002,22 @@
   }
   function impIcon(path) { return String(path || "").split("/").pop(); }
   function impFirstInt(s) { var m = String(s || "").match(/(\d+)/); return m ? +m[1] : 0; }
+  /* auto-pick of the run (build_card.gd::_auto, exports of 0.2.11+), same rule as content_runs.auto: rows = priority in order, with the limit and
+     "banish at the limit" (game: only acts with a limit); out / gone = banished. Both are read by id, so any export language works. */
+  function impAuto(o, a) {
+    if (!a || !Array.isArray(a.rows)) return;
+    var keep = D.classes.filter(function (x) { return x.id === o.cls; })[0].own || [];
+    var known = function (id) { return !!upInfo(id) && (STATS.indexOf(id) >= 0 || keep.indexOf(id) >= 0 || o.plag.indexOf(id) >= 0); };   // = upPool() of the imported build
+    var rows = a.rows.filter(function (r) { return r && known(r.id); }).map(function (r) { return { id: r.id, lim: +r.lim || 0, ban: !!r.ban && +r.lim > 0, out: !!r.out }; });
+    var atLimit = rows.filter(function (r) { return r.ban; }).map(function (r) { return r.id; });
+    var gone = rows.filter(function (r) { return r.out; }).map(function (r) { return r.id; })
+      .concat((a.gone || []).map(function (x) { return impIcon(x && x.icon); }));
+    o.banish = gone.filter(function (id, i) { return known(id) && atLimit.indexOf(id) < 0 && gone.indexOf(id) === i; });
+    if (a.custom !== false) o.prio = rows.filter(function (r) { return o.banish.indexOf(r.id) < 0; })      // not custom: the player set nothing and the rows are only what the hero has
+      .map(function (r) { return { id: r.id, lim: r.lim, ban: r.ban }; });
+    o.favs = (a.favs || []).map(function (x) { return impIcon(x && x.icon); }).filter(known);
+    o.fill = a.fill === undefined ? true : !!a.fill;
+  }
   function impBuild(doc) {
     var h = doc.hero || {}, run = doc.run || {}, lg = (doc.lang || "en").slice(0, 2), ok = [], miss = [];
     var c = D.classes.filter(function (x) { return x.id === h.job; })[0] || D.classes.filter(function (x) { return x.id === h.class; })[0];
@@ -1032,6 +1048,7 @@
     });
     o.album = (doc.album || []).map(function (a) { return a.id; }).filter(function (x) { return D.cards[x]; });
     o.plag = (doc.copies || []).map(function (cp) { return (GI.plag || {})[impIcon(cp.icon)]; }).filter(function (x) { return x && D.plag[x]; });
+    impAuto(o, doc.auto);
     // pet (extra row with the tame item icon), pacts, dishes, altars, marks and boons (the run's buff row)
     (doc.extra || []).forEach(function (e) { var pid = (GI.pets || {})[impIcon(e.icon)]; if (pid && D.pets[pid]) o.pet = pid; });
     var godNames = {}; for (var gd in GI.gods || {}) godNames[gd] = String(GI.gods[gd]).replace(/^(El|La)\s+/, "");
