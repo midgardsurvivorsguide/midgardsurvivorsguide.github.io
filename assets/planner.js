@@ -141,7 +141,7 @@
     pickCard: ["Choose a card", "Escolha uma carta", "Elige una carta", "選擇卡片"],
     plag: ["Plagiarism", "Plagiarism", "Plagiarism", "剽竊"],
     plagAny: ["1 copied skill shared with every class. Copy it by defeating the MVP with a Thief, Rogue or Assassin.", "1 skill copiada, compartilhada com todas as classes. Copie derrotando o MVP com um Thief, Rogue ou Assassin.", "1 habilidad copiada, compartida con todas las clases. Cópiala derrotando al MVP con un Thief, Rogue o Assassin.", "1 個複製技能，所有職業共用。用 Thief、Rogue 或 Assassin 打倒 MVP 複製。"],
-    plagRogue: ["Rogue / Stalker: up to 3 copied skills.", "Rogue / Stalker: até 3 skills copiadas.", "Rogue / Stalker: hasta 3 habilidades copiadas.", "Rogue / Stalker：最多 3 個複製技能。"],
+    plagRogue: ["Rogue / Stalker: 3 active copies + the 1 shared copy = up to 4. At most 2 copies can be damage multipliers (game rule).", "Rogue / Stalker: 3 cópias ativas + a 1 cópia compartilhada = até 4. No máximo 2 cópias podem ser multiplicadores de dano (regra do jogo).", "Rogue / Stalker: 3 copias activas + la 1 copia compartida = hasta 4. Como máximo 2 copias pueden ser multiplicadores de daño (regla del juego).", "Rogue / Stalker：3 個啟用複製 + 1 個共用複製 = 最多 4 個。最多 2 個複製可以是傷害倍率技能（遊戲規則）。"],
     pickPlag: ["Choose a copied skill", "Escolha uma skill copiada", "Elige una habilidad copiada", "選擇複製技能"],
     from: ["from", "de", "de", "來自"],
     // ---- character + sheet (damage engine via Pyodide)
@@ -278,7 +278,7 @@
     simParts: ["Damage by type", "Dano por tipo", "Daño por tipo", "依類型的傷害"],
     pt_basic: ["Basic attack", "Ataque básico", "Ataque básico", "普攻"],
     pt_heal_hit: ["Heal (when hit)", "Heal (ao ser tocado)", "Heal (al ser golpeado)", "Heal（被擊中時）"],
-    pt_poison: ["Poison", "Veneno", "Veneno", "毒"], pt_bleed: ["Bleed", "Sangramento", "Sangrado", "流血"], pt_burn: ["Burn", "Queimadura", "Quemadura", "燃燒"],
+    pt_forge_blast: ["Forge break blast", "Explosão da forja quebrando", "Explosión de la forja al romperse", "鍛造破裂爆炸"], pt_poison: ["Poison", "Veneno", "Veneno", "毒"], pt_bleed: ["Bleed", "Sangramento", "Sangrado", "流血"], pt_burn: ["Burn", "Queimadura", "Quemadura", "燃燒"],
     sheetBtn: ["Calculate with the damage engine", "Calcular com o motor de dano", "Calcular con el motor de daño", "用傷害引擎計算"],
     sheetLoad: ["Loading the engine (first time ~10 MB)…", "Carregando o motor (primeira vez ~10 MB)…", "Cargando el motor (primera vez ~10 MB)…", "載入引擎中（首次約 10 MB）…"],
     sheetErr: ["The engine failed: ", "O motor falhou: ", "El motor falló: ", "引擎錯誤："],
@@ -520,7 +520,7 @@
     return ids.concat(STATS);
   }
   function albumCap() { return D.rules.albumBase + (S.albumLv || 0); }
-  function plagCap() { return cls().rogue ? D.rules.plagRogue : D.rules.plagAny; }
+  function plagCap() { return cls().rogue ? D.rules.plagRogue + D.rules.plagAny : D.rules.plagAny; }   // player.gd::_copied_now: 3 active + the shared pick
   function plagOptions() { var own = cls().own || []; return Object.keys(D.plag).filter(function (k) { return own.indexOf(k) < 0; }); }
   function pactName(k) { var n = D.pacts[k].n; if (!n) return k; var en = n.en.replace(/^Pact of (the )?/i, "").replace(/ Pact$/, ""); en = en.charAt(0).toUpperCase() + en.slice(1); return lang() === "en" ? en : en + " (" + L(n) + ")"; }
   function fmt(k, v) {
@@ -619,7 +619,7 @@
     return Object.assign(cleanChar(o), { v: 1, cls: o.cls, name: String(o.name || "").slice(0, 60), reborn: !!o.reborn, towerTop: Math.max(0, Math.min(D.rules.towerGearTop, o.towerTop !== undefined ? +o.towerTop || 0 : Math.max.apply(null, [0].concat(o.tower || [])))), gear: g,
       pacts: uniq(o.pacts, D.pacts, D.rules.maxPacts), dishes: uniq(o.dishes, D.dishes, D.rules.chefMax), chef: chef, pet: D.pets[o.pet] ? o.pet : "",
       albumLv: Math.max(0, Math.min(D.rules.albumUpgrades, o.albumLv === undefined ? D.rules.albumUpgrades : +o.albumLv)),
-      album: uniq(o.album, D.cards, D.rules.albumBase + D.rules.albumUpgrades), plag: uniq(o.plag, D.plag, D.rules.plagRogue),
+      album: uniq(o.album, D.cards, D.rules.albumBase + D.rules.albumUpgrades), plag: uniq(o.plag, D.plag, D.rules.plagRogue + D.rules.plagAny),
       prio: (o.prio || []).filter(function (x, i, a) { return x && upInfo(x.id) && a.map(function (y) { return y && y.id; }).indexOf(x.id) === i; }).map(function (x) { return { id: x.id, lim: Math.max(0, Math.min(999, +x.lim || 0)), ban: !!x.ban }; }),
       banish: (o.banish || []).filter(function (x, i, a) { return upInfo(x) && a.indexOf(x) === i; }).slice(0, D.rules.holyMax),
       favs: (o.favs || []).filter(function (x, i, a) { return upInfo(x) && a.indexOf(x) === i; }).slice(0, D.rules.favMax),
@@ -1060,7 +1060,15 @@
     o.plag = (doc.copies || []).map(function (cp) { return (GI.plag || {})[impIcon(cp.icon)]; }).filter(function (x) { return x && D.plag[x]; });
     impAuto(o, doc.auto);
     // pet (extra row with the tame item icon), pacts, dishes, altars, marks and boons (the run's buff row)
-    (doc.extra || []).forEach(function (e) { var pid = (GI.pets || {})[impIcon(e.icon)]; if (pid && D.pets[pid]) o.pet = pid; });
+    /* pets: several share one egg icon (egg_shadow = Fallen Bishop, Fallen Randgris, Baphomet...), so the name (English) or the
+       description (any export language) decides first, the icon only as a fallback */
+    (doc.extra || []).forEach(function (e) {
+      if (e.tag !== "Pet" && !/^item_icons\/(egg_|tame_)/.test(String(e.icon || ""))) return;
+      var pid = Object.keys(D.pets).filter(function (k) { return D.pets[k].n === e.title; })[0] ||
+        Object.keys(D.pets).filter(function (k) { var d = D.pets[k].d || {}; return e.desc && Object.keys(d).some(function (l) { return d[l] === e.desc; }); })[0] ||
+        (GI.pets || {})[impIcon(e.icon)];
+      if (pid && D.pets[pid]) o.pet = pid;
+    });
     var godNames = {}; for (var gd in GI.gods || {}) godNames[gd] = String(GI.gods[gd]).replace(/^(El|La)\s+/, "");
     (doc.buffs || []).forEach(function (b) {
       var ic = impIcon(b.icon), title = String(b.title || "");
